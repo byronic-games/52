@@ -17,7 +17,7 @@
     }
     return;
   }
-  const ASSET_VERSION = "20261020b";
+  const ASSET_VERSION = "20261021c";
   const VIEW_TITLES = {
     home: APP_STRINGS.nav.home,
     setup: APP_STRINGS.nav.play,
@@ -174,7 +174,7 @@
           return `
             <span class="top-power-stack-item ${power?.rarity || "common"}${pendingClass}" style="--power-offset: ${offset}px; --power-scale: ${scale}; z-index: ${index + 1};">
               ${SHELL_POWER_SHIELD_SVG}
-              <span class="top-power-stack-glyph">${escapeHtml(getPowerIcon(powerId))}</span>
+              <span class="top-power-stack-glyph" data-artwork="powers/${powerId}">${escapeHtml(getPowerIcon(powerId))}</span>
             </span>`;
         }).join("")}
       </span>`;
@@ -284,40 +284,50 @@
     if (view === "collection") renderCollection(options);
   }
 
+  async function revealRoute(routeToken, waitForPaint) {
+    if (waitForPaint) await waitForFrame();
+    // A newer route may inherit a fade from an interrupted navigation.
+    if (routeToken === app.routeToken) appViewsEl?.classList.remove("is-fading-out");
+  }
+
   async function renderRoute(view, options = {}) {
     const routeToken = app.routeToken + 1;
     app.routeToken = routeToken;
     const overlayRoutes = new Set(["shop", "profile", "settings", "deck", "help"]);
     const targetView = overlayRoutes.has(view) ? "home" : view;
     const shouldTransition = app.routeReady && app.view !== targetView && !!appViewsEl;
-    if (shouldTransition) {
-      appViewsEl.classList.add("is-fading-out");
-      await wait(70);
-      if (routeToken !== app.routeToken) return;
-    }
-
-    if (overlayRoutes.has(view)) {
-      await renderViewContents("home", options);
-      if (routeToken !== app.routeToken) return;
-      activateView("home");
-      if (view === "deck") openOverlay("profile", { tab: "deck" }, { useHistory: false });
-      else openOverlay(view, options, { useHistory: false });
-      app.routeReady = true;
+    window.dismissGameLoadError?.();
+    try {
       if (shouldTransition) {
-        await waitForFrame();
-        appViewsEl.classList.remove("is-fading-out");
+        appViewsEl.classList.add("is-fading-out");
+        await wait(70);
+        if (routeToken !== app.routeToken) return;
       }
-      return;
-    }
-    closeOverlay(false, { useHistory: false });
-    await renderViewContents(view, options);
-    if (routeToken !== app.routeToken) return;
-    activateView(view);
-    if (view === "collection") renderCollection(options);
-    app.routeReady = true;
-    if (shouldTransition) {
-      await waitForFrame();
-      appViewsEl.classList.remove("is-fading-out");
+
+      if (overlayRoutes.has(view)) {
+        await renderViewContents("home", options);
+        if (routeToken !== app.routeToken) return;
+        activateView("home");
+        if (view === "deck") openOverlay("profile", { tab: "deck" }, { useHistory: false });
+        else openOverlay(view, options, { useHistory: false });
+        app.routeReady = true;
+        await revealRoute(routeToken, shouldTransition);
+        return;
+      }
+      closeOverlay(false, { useHistory: false });
+      await renderViewContents(view, options);
+      if (routeToken !== app.routeToken) return;
+      activateView(view);
+      if (view === "collection") renderCollection(options);
+      app.routeReady = true;
+      await revealRoute(routeToken, shouldTransition);
+    } catch (error) {
+      if (routeToken !== app.routeToken) return;
+      console.error("52! route failed", view, error);
+      window.showGameLoadError?.(error);
+    } finally {
+      // Failed fetches/renderers must never strand the whole screen at opacity 0.
+      if (routeToken === app.routeToken) appViewsEl?.classList.remove("is-fading-out");
     }
   }
 
@@ -552,17 +562,30 @@
       const existing = document.querySelector(`script[data-dynamic-src="${src}"]`);
       if (existing) {
         if (existing.dataset.loaded === "true") resolve();
-        else existing.addEventListener("load", resolve, { once: true });
+        else if (existing.dataset.failed === "true") reject(new Error(`Script failed: ${src}`));
+        else {
+          existing.addEventListener("load", resolve, { once: true });
+          existing.addEventListener("error", () => reject(new Error(`Script failed: ${src}`)), { once: true });
+        }
         return;
       }
       const script = document.createElement("script");
       script.src = src;
       script.dataset.dynamicSrc = src;
+      const timeout = setTimeout(() => {
+        script.dataset.failed = "true";
+        reject(new Error(`Script timed out: ${src}`));
+      }, 20000);
       script.onload = () => {
+        clearTimeout(timeout);
         script.dataset.loaded = "true";
         resolve();
       };
-      script.onerror = reject;
+      script.onerror = () => {
+        clearTimeout(timeout);
+        script.dataset.failed = "true";
+        reject(new Error(`Script failed: ${src}`));
+      };
       document.body.appendChild(script);
     });
   }
@@ -573,16 +596,28 @@
     app.gameLoading = (async () => {
       ensureStylesheet("game-stylesheet", `styles.css?v=${ASSET_VERSION}`);
       const host = document.getElementById("app-play-host");
-      if (!host) return;
+      if (!host) throw new Error("Game container is missing");
       host.innerHTML = '<div class="app-loading">Loading...</div>';
-      const response = await fetch(`game.html?v=${ASSET_VERSION}`, { cache: "no-store" });
-      const html = await response.text();
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 20000);
+      let html;
+      try {
+        const response = await fetch(`game.html?v=${ASSET_VERSION}`, { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error(`Game document returned ${response.status}`);
+        html = await response.text();
+      } finally {
+        clearTimeout(timeout);
+      }
       const doc = new DOMParser().parseFromString(html, "text/html");
       const orientation = doc.getElementById("orientation-overlay");
       const shell = doc.getElementById("game-shell");
+      if (!shell) throw new Error("Game document is incomplete");
       host.innerHTML = `${orientation ? orientation.outerHTML : ""}${shell ? shell.outerHTML : ""}`;
       for (const src of GAME_SCRIPT_SOURCES) {
         await loadScriptOnce(src);
+      }
+      if (typeof window.appStartDailyRun !== "function" || typeof window.appPrepareStandardRun !== "function") {
+        throw new Error("Game scripts did not finish loading");
       }
       app.gameLoaded = true;
     })();
@@ -1028,7 +1063,7 @@
     if (statusEl) statusEl.textContent = payload;
   }
 
-  async function renderDaily(options = {}) {
+  function renderDaily(options = {}) {
     app.dailyDate = String(options.date || app.dailyDate || getTodayKey()).trim();
     app.dailyVariant = typeof normalizeDailyVariant === "function" ? normalizeDailyVariant(options.variant || app.dailyVariant) : "normal";
     const host = document.getElementById("daily-body");
@@ -1126,6 +1161,17 @@
 
     const requestedDate = app.dailyDate;
     const requestedVariant = app.dailyVariant;
+    // Show the calendar immediately; a leaderboard request must not hide the route.
+    refreshDailyLeaderboard(requestedDate, requestedVariant, showScores).catch((error) => {
+      console.error("52! leaderboard display failed", error);
+      if (app.dailyDate !== requestedDate || app.dailyVariant !== requestedVariant) return;
+      const status = document.getElementById("daily-board-status");
+      if (status) status.textContent = "Leaderboard unavailable. You can still play Daily.";
+    });
+  }
+
+  async function refreshDailyLeaderboard(requestedDate, requestedVariant, showScores) {
+    const attempt = getCompletedDailyAttempt(requestedDate, requestedVariant);
     const statusEl = document.getElementById("daily-board-status");
     const retryBtn = document.getElementById("daily-board-retry");
     retryBtn?.addEventListener("click", () => renderDaily({ date: requestedDate, variant: requestedVariant }));
@@ -1251,7 +1297,7 @@
         ${["cheat", "power", "joker"].map((type) => `<button class="segment-btn ${app.collectionType === type ? "active" : ""}" data-type="${type}" type="button">${escapeHtml(getCollectionTabLabel(type))}</button>`).join("")}
       </div>
       <div class="fixed-card info-box collection-info">
-        <div class="info-symbol">${escapeHtml(getCollectionTileLabel(selected, selectedState))}</div>
+        <div class="info-symbol" data-artwork="${selectedKnown ? `${{ cheat: 'cheats', power: 'powers', joker: 'joker-symbols' }[app.collectionType]}/${selected.id}` : 'ui/unknown'}">${escapeHtml(getCollectionTileLabel(selected, selectedState))}</div>
         <div class="info-copy">
           <p class="info-title">${escapeHtml(selectedTitle)}</p>
           <p class="info-meta ${selectedState === "unlocked" ? `rarity-${selectedRarityKey}` : ""}">${escapeHtml(selectedMeta)}</p>
@@ -1264,7 +1310,7 @@
         const label = getCollectionTileLabel(entry, state);
         const rarityClass = state === "unlocked" ? `rarity-${getCollectionRarityKey(entry)}` : "";
         const ariaLabel = state === "locked" ? `Unknown ${typeLabel}` : `${entry.name} ${state}`;
-        return `<button class="item-tile item-state-${state} ${rarityClass} ${entry.id === app.selectedCollectionId ? "active" : ""}" data-id="${escapeHtml(entry.id)}" type="button" aria-label="${escapeHtml(ariaLabel)}">${escapeHtml(label)}</button>`;
+        return `<button class="item-tile item-state-${state} ${rarityClass} ${entry.id === app.selectedCollectionId ? "active" : ""}" data-id="${escapeHtml(entry.id)}" type="button" aria-label="${escapeHtml(ariaLabel)}"><span class="artwork-symbol" data-artwork="${state === 'unlocked' ? `${{ cheat: 'cheats', power: 'powers', joker: 'joker-symbols' }[app.collectionType]}/${entry.id}` : 'ui/unknown'}">${escapeHtml(label)}</span></button>`;
       }).join("")}</div>
       <div class="pager-row"><button class="pager-btn" id="collection-prev-page" type="button" ${app.collectionPage <= 0 ? "disabled" : ""}>‹</button><span>${app.collectionPage + 1}/${pageCount}</span><button class="pager-btn" id="collection-next-page" type="button" ${app.collectionPage >= pageCount - 1 ? "disabled" : ""}>›</button></div>
     `;
@@ -1987,6 +2033,7 @@
         <div class="shell-settings-actions">
           <button id="shell-settings-download-log" class="settings-action-btn" type="button" ${hasLog ? "" : "disabled"}>Download Run Log</button>
           <button id="shell-settings-share-log" class="settings-action-btn" type="button" ${hasLog && typeof navigator.share === "function" ? "" : "disabled"}>Share Run Log</button>
+          <a class="settings-action-btn" href="repair.html">Refresh Game Files (Keep Progress)</a>
         </div>
         <p id="shell-settings-status" class="shell-settings-status"></p>
       </div>
@@ -2119,8 +2166,12 @@
     closeOverlay(false, { useHistory: false });
     window.skipAutoSnapshot = true;
     if (typeof clearGameStateSnapshot === "function") clearGameStateSnapshot();
-    navigate("home");
+    // Ending a run discards the live game document as well as its snapshot.
+    // Game overlays, timers and mobile rendering state must not carry onto Home.
+    window.location.replace(buildUrl("home"));
   }
+
+  window.appShellExitRun = exitRunToHome;
 
   function requestHomeNavigation() {
     closeShellMenu();
@@ -2217,7 +2268,9 @@
       // Just unwinding an overlay (e.g. Collection/Deck) back onto the
       // view we never actually left - re-running renderRoute here would
       // re-init the view (e.g. restart an in-progress run).
+      app.routeToken += 1;
       activateView(route.view);
+      appViewsEl?.classList.remove("is-fading-out");
       return;
     }
     renderRoute(route.view, route.options);

@@ -2,6 +2,15 @@
  * Source CSV: .\cheat-catalog.csv
  */
 window.CHEAT_BALANCE_OVERRIDES = {
+    "fuzzy_logic": {
+        "name": "Fuzzy Logic",
+        "rarity": "legendary",
+        "unlockAt": 30,
+        "included": true,
+        "stacking": "unique",
+        "weight": 0.65,
+        "description": "For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects."
+    },
     "next_two_total":  {
                            "stacking":  "unique",
                            "description":  "Reveals the total of the next two cards.",

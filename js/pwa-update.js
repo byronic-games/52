@@ -5,6 +5,8 @@
   let waitingWorker = null;
   let refreshing = false;
   let updatePrompt = null;
+  const hadController = !!navigator.serviceWorker.controller;
+  let updateRequested = false;
 
   function createUpdatePrompt() {
     if (updatePrompt) return updatePrompt;
@@ -51,6 +53,7 @@
       if (!waitingWorker) return;
       button.disabled = true;
       button.textContent = "Updating";
+      updateRequested = true;
       waitingWorker.postMessage({ type: "SKIP_WAITING", confirmed: true });
     });
 
@@ -88,13 +91,14 @@
   }
 
   navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController && !updateRequested) return;
     if (refreshing) return;
     refreshing = true;
     window.location.reload();
   });
 
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js")
+    navigator.serviceWorker.register("./service-worker.js", { updateViaCache: "none" })
       .then((registration) => {
         watchRegistration(registration);
         return registration.update();

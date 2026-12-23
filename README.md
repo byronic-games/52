@@ -15,6 +15,8 @@ Mobile-first browser card game (higher/lower) with deck progression, powers, che
 - The deploy script syncs this static site to `/home/onelifeleft/onelifeleft.comejversion/52` using the same DreamHost account/key pattern as OLL Chuckie. Override with `FIFTYTWO_DEPLOY_USER`, `FIFTYTWO_DEPLOY_HOST`, `FIFTYTWO_DEPLOY_PATH`, or `FIFTYTWO_DEPLOY_KEY` if needed.
 
 ## Core Pages
+
+- Optional artist artwork: [spreadsheet and handoff](artwork/README.md). Drop the documented PNGs into `images/artist/`; missing files keep the generated visuals. The handoff includes a spreadsheet, CSV, AI prompt and reference images.
 - `index.html` - menu/hub
 - `game.html` - gameplay
 - `daily.html` - daily run + board
@@ -40,7 +42,7 @@ Mobile-first browser card game (higher/lower) with deck progression, powers, che
 - Do not wipe local storage unless explicitly requested.
 - Keep mobile UX stable first.
 - After JS/CSS edits, bump asset query strings in HTML entry pages.
-- HTML revalidation is now enforced in `.htaccess`, but JS/CSS still rely on versioned asset URLs. When mobile/PWA freshness matters, also bump `CACHE_VERSION` and `GAME_ASSET_VERSION` in `service-worker.js`.
+- HTML, JS and CSS revalidate through `.htaccess`. The service worker refreshes code from the network and uses only the current release cache when offline. Keep asset versions aligned in HTML, `js/app-shell.js`, `CACHE_VERSION` and `GAME_ASSET_VERSION` when releasing.
 
 ## Visual Layout Notes
 - `game.html` owns the gameplay layout skeleton. The main screen is an explicit vertical stack: top spacer, card area, lower spacer, message bar, cheat gap, cheat panel, controls, bottom spacer, memory grid.
@@ -77,3 +79,9 @@ Mobile-first browser card game (higher/lower) with deck progression, powers, che
   - `Enchant`: permanently marks the bottom face-down card; if it is the only way to save a wrong guess, it jumps to the top and the enchantment is consumed.
   - `Save Scum`: restores the deck, grid, Cheats, Powers, and run state to its checkpoint on game over.
   - `Next Card Parity`, `Killer Queen`, and reveal-triggered Cheats/Powers should resolve against the revealed card, after any allowed deck manipulation.
+
+## Repairing an update without losing progress
+
+Open `repair.html` on the same game origin (production: `https://onelifeleft.com/52/repair.html`) while online, or choose **Refresh Game Files (Keep Progress)** in Settings/the loading error screen. The standalone page unregisters only the game scope and removes only `byronic-52-` asset caches. It does not clear localStorage, sessionStorage, cookies or IndexedDB. XP, unlocks, card changes, purchases and Daily history remain. A progress-backup download is also available. Do not tell players to clear all browsing/site data.
+
+Regression checks: `node tools/check-update-recovery.cjs` (local server and Chrome required). Deploy `repair.html`, `js/load-recovery.js`, `.htaccess`, the versioned HTML/assets and the updated service worker together. Existing installations need the new release or can open the repair URL directly after it is deployed.

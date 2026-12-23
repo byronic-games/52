@@ -1,0 +1,1519 @@
+{
+  "cheats": [
+    {
+      "id": "above_9",
+      "name": "Above 9?",
+      "description": "Is the next card above 9?",
+      "rarity": "common",
+      "included": true,
+      "glyph": "9↑"
+    },
+    {
+      "id": "below_5",
+      "name": "Below 5?",
+      "description": "Is the next card below 5?",
+      "rarity": "common",
+      "included": true,
+      "glyph": "5↓"
+    },
+    {
+      "id": "mid_range",
+      "name": "Between 5 and 9?",
+      "description": "Is the value of the next card a 5, 6, 7, 8 or 9?",
+      "rarity": "common",
+      "included": false,
+      "glyph": "5–9"
+    },
+    {
+      "id": "is_it_an_ace",
+      "name": "Is it an Ace?",
+      "description": "Reveals whether at least one Ace appears in the next three cards.",
+      "rarity": "common",
+      "included": false,
+      "glyph": "A?"
+    },
+    {
+      "id": "is_it_a_king",
+      "name": "Is it a King?",
+      "description": "Reveals whether the next card is a King.",
+      "rarity": "common",
+      "included": false,
+      "glyph": "K?"
+    },
+    {
+      "id": "ace_ahead",
+      "name": "Ace ahead?",
+      "description": "Reveals whether at least one Ace appears in the next three cards.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "A⋯"
+    },
+    {
+      "id": "king_ahead",
+      "name": "King ahead?",
+      "description": "Reveals whether at least one King appears in the next three cards.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "K⋯"
+    },
+    {
+      "id": "number_remaining",
+      "name": "Number Remaining?",
+      "description": "Reveals how many copies of the next card's rank are still left in the deck.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "#"
+    },
+    {
+      "id": "next_two_total",
+      "name": "Total of Next Two",
+      "description": "Reveals the total of the next two cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "Σ2"
+    },
+    {
+      "id": "next_three_total",
+      "name": "Total of Next Three",
+      "description": "Reveals the total of the next three cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "Σ3"
+    },
+    {
+      "id": "total_above_12",
+      "name": "Total Above 12?",
+      "description": "Reveals whether the next two cards total more than 12.",
+      "rarity": "common",
+      "included": false,
+      "glyph": "12↑"
+    },
+    {
+      "id": "total_above_20",
+      "name": "Total Above 20?",
+      "description": "Reveals whether the next two cards total more than 20.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "20↑"
+    },
+    {
+      "id": "total_under_10",
+      "name": "Total Under 10?",
+      "description": "Reveals whether the next two cards total less than 10.",
+      "rarity": "common",
+      "included": false,
+      "glyph": "10↓"
+    },
+    {
+      "id": "total_under_15",
+      "name": "Total Under 15?",
+      "description": "Reveals whether the next two cards total less than 15.",
+      "rarity": "common",
+      "included": false,
+      "glyph": "15↓"
+    },
+    {
+      "id": "prime_ahead",
+      "name": "Prime Ahead?",
+      "description": "Reveals whether the next card is prime-valued: 2, 3, 5, 7, J = 11, or K = 13.",
+      "rarity": "rare",
+      "included": false,
+      "glyph": "ℙ"
+    },
+    {
+      "id": "product_of_next_two",
+      "name": "Product of Next Two",
+      "description": "Reveals the product of the next two cards.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "∏2"
+    },
+    {
+      "id": "top_half_bottom_half",
+      "name": "Top Half / Bottom Half",
+      "description": "Is the next card below 7 or is it 7 and above?",
+      "rarity": "common",
+      "included": true,
+      "glyph": "◐"
+    },
+    {
+      "id": "face_card_ahead",
+      "name": "Face Card Ahead?",
+      "description": "Reveals whether at least one face card (J, Q, or K) appears in the next three cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "JQK"
+    },
+    {
+      "id": "what_is_it_not",
+      "name": "What is it Not?",
+      "description": "Reveals two remaining cards that the next card is not.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "NOT"
+    },
+    {
+      "id": "one_of_next_two_higher",
+      "name": "One of Next 2 Higher?",
+      "description": "Reveals if at least one of the next two cards is higher than the current card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "2↑"
+    },
+    {
+      "id": "one_of_next_two_lower",
+      "name": "One of Next 2 Lower?",
+      "description": "Reveals if at least one of the next two cards is lower than the current card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "2↓"
+    },
+    {
+      "id": "higher_of_next_two",
+      "name": "Higher of Next Two",
+      "description": "Reveals the highest value of the next two cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "⇈"
+    },
+    {
+      "id": "lower_of_next_two",
+      "name": "Lower of Next Two",
+      "description": "Reveals the lowest value of the next two cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "⇊"
+    },
+    {
+      "id": "next_card_parity",
+      "name": "Next Card Parity",
+      "description": "Reveals if the next card is odd, even or a picture card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⊕"
+    },
+    {
+      "id": "power_parity",
+      "name": "Power Parity",
+      "description": "Reveals the parity of the next three cards in order: odd, even, face, or Joker.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "P3"
+    },
+    {
+      "id": "emergency_services",
+      "name": "Emergency Services",
+      "description": "Pulls all remaining 9s to the top of the deck.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "999"
+    },
+    {
+      "id": "chance_higher",
+      "name": "Chance Higher",
+      "description": "Calculates the probability that one of the remaining cards is higher than the current card.",
+      "rarity": "rare",
+      "included": false,
+      "glyph": "%↑"
+    },
+    {
+      "id": "chance_lower",
+      "name": "Chance Lower",
+      "description": "Calculates the probability that one of the remaining cards is lower than the current card.",
+      "rarity": "rare",
+      "included": false,
+      "glyph": "%↓"
+    },
+    {
+      "id": "nudge_up",
+      "name": "Nudge +1",
+      "description": "Increases the value of the current card by one.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⇧1"
+    },
+    {
+      "id": "nudge_down",
+      "name": "Nudge -1",
+      "description": "Decreases the value of the current card by one.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⇩1"
+    },
+    {
+      "id": "nudge_up_2",
+      "name": "Nudge +2",
+      "description": "Increases the value of the current card by two, stopping at King.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⇧2"
+    },
+    {
+      "id": "nudge_down_2",
+      "name": "Nudge -2",
+      "description": "Decreases the value of the current face card by two, stopping at Ace.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⇩2"
+    },
+    {
+      "id": "next_card_nudge_up",
+      "name": "Next Card Nudge Up",
+      "description": "Increases the value of the current face card by three, stopping at Ace.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "↥"
+    },
+    {
+      "id": "next_card_nudge_down",
+      "name": "Next Card Nudge Down",
+      "description": "Decreases the value of the current face card by three, stopping at Ace.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "↧"
+    },
+    {
+      "id": "need_the_nudge",
+      "name": "Need The Nudge",
+      "description": "Swap your stored Nudge +1 and Nudge -1 charge totals.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "N±"
+    },
+    {
+      "id": "nudge_nudge",
+      "name": "Nudge, Nudge",
+      "description": "For this turn only, Nudges are worth two.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "N2"
+    },
+    {
+      "id": "halve_it",
+      "name": "Halve It",
+      "description": "Can only be used on an even card. Treat the current card as half its value for the next guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "½"
+    },
+    {
+      "id": "double_trouble",
+      "name": "Double Trouble",
+      "description": "Treat the current card as double its value for the next guess, up to King.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "2×"
+    },
+    {
+      "id": "odd_one_out",
+      "name": "Odd One Out",
+      "description": "For the next card only: if it is odd, you lose. Otherwise you survive.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "O!"
+    },
+    {
+      "id": "lucky_7",
+      "name": "Lucky 7",
+      "description": "Play on a 7. Your next guess is safe even if it is wrong.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "7★"
+    },
+    {
+      "id": "five_alive",
+      "name": "Five Alive",
+      "description": "Can only be used on a 5. Locks the 5 against nudges, and if your next guess is wrong, the run still continues.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "5♥"
+    },
+    {
+      "id": "six_seven",
+      "name": "06-Jul",
+      "description": "Must be the first Nudge or Cheat played on a 6 or 7. Value is then locked. Guess correctly to pick 3 cheats in a row. Guess wrong and you lose.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "higher_higher_higher",
+      "name": "Higher, Higher, Higher",
+      "description": "Choose a new Power if your next three successful guesses are Higher.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "^^^"
+    },
+    {
+      "id": "psycho",
+      "name": "Psycho",
+      "description": "For the next three guesses, you cannot use Cheats or Nudges. Survive all three to choose a new Power.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "PSY"
+    },
+    {
+      "id": "back_to_square_one",
+      "name": "Back To Square One",
+      "description": "Treat the current face-up card as an Ace for the next guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "A1"
+    },
+    {
+      "id": "flip_that_frown",
+      "name": "Flip That Frown",
+      "description": "Can only be used on a 6 or 9. Treat a 6 as a 9, or a 9 as a 6, for the next guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "6/9"
+    },
+    {
+      "id": "king_for_a_day",
+      "name": "King For A Day",
+      "description": "Treat the current face-up card as a King for the next guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "K"
+    },
+    {
+      "id": "reroll",
+      "name": "Reroll",
+      "description": "Immediately choose another Cheat.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "RR"
+    },
+    {
+      "id": "nine_to_five",
+      "name": "9 to 5",
+      "description": "Can only be used on a 9. Treat the current card as a 5 for the next guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "9-5"
+    },
+    {
+      "id": "stitch_in_time_saves",
+      "name": "A Stitch In Time Saves...",
+      "description": "Can only be used on a 9. If your next guess is wrong, the run continues.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "9+"
+    },
+    {
+      "id": "catch_22",
+      "name": "Catch-22",
+      "description": "Can only be used on a 2. If the next card is also a 2, choose a new Power.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "22"
+    },
+    {
+      "id": "sixth_sense",
+      "name": "Sixth Sense",
+      "description": "Can only be used on a 6. Reveals whether the next card is higher, lower, or neither.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "6?"
+    },
+    {
+      "id": "twin_peek",
+      "name": "Twin Peek",
+      "description": "Checks the next five cards and reveals whether any of them match the face-up card's current value.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "◉◉"
+    },
+    {
+      "id": "run_stopper",
+      "name": "Run Stopper",
+      "description": "Checks the next five cards and reveals whether at least one Ace or King appears.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "⛔"
+    },
+    {
+      "id": "bang_average",
+      "name": "Bang Average",
+      "description": "Reveals the  average value of the next three cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "AVG"
+    },
+    {
+      "id": "god_save_the_king",
+      "name": "God Save The King",
+      "description": "Play on any face card. If the next card is a King, the run survives even if your guess is wrong.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "♔"
+    },
+    {
+      "id": "jack_of_all_trades",
+      "name": "Jack Of All Trades",
+      "description": "Can only be used on a Jack. Swap the current Jack with the next card and reveal that new current card.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "J✦"
+    },
+    {
+      "id": "fortune_teller",
+      "name": "Fortune Teller",
+      "description": "Reveals the values of the next three cards in a random order.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "🔮"
+    },
+    {
+      "id": "lucky_dip",
+      "name": "Lucky Dip",
+      "description": "Reveals one random fact about the next card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "LD"
+    },
+    {
+      "id": "split_the_difference",
+      "name": "Split the Difference",
+      "description": "Reveals the value difference between the current card and the next card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "DIFF"
+    },
+    {
+      "id": "false_shuffle",
+      "name": "False Shuffle",
+      "description": "Rearranges the next three cards into ascending value order.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "FS"
+    },
+    {
+      "id": "the_river",
+      "name": "The River",
+      "description": "Reveals the values of the next five cards in a random order.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "RVR"
+    },
+    {
+      "id": "ladies_night",
+      "name": "Ladies Night",
+      "description": "Pulls all remaining Queens to the top of the deck.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "blackjack",
+      "name": "Blackjack",
+      "description": "If the current card and next revealed card total 21, choose a Power.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "roll_the_dice",
+      "name": "Roll the Dice",
+      "description": "Gain between 1 and 6 Nudge +1s and the same number of Nudge -1s.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "club_sandwich",
+      "name": "Club Sandwich",
+      "description": "Reveal the value of the next Club in the deck.",
+      "rarity": "uncommon",
+      "included": false,
+      "glyph": "✦"
+    },
+    {
+      "id": "diamond_geezer",
+      "name": "Diamond Geezer",
+      "description": "If the next revealed card is a Diamond, choose two extra Cheats.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "red_herring",
+      "name": "Red Herring",
+      "description": "Shows false colour and parity facts for the next three cards.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "grave_digger",
+      "name": "Grave Digger",
+      "description": "Swap the current face-up card with the lowest Spade.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "both_lower",
+      "name": "Both lower?",
+      "description": "Reveals whether both of the next two cards are lower than the current face-up card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "both_higher",
+      "name": "Both higher",
+      "description": "Reveals whether both of the next two cards are higher than the current face-up card.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "nine_dart_finish",
+      "name": "9 Dart Finish",
+      "description": "For the next nine card reveals you cannot use Cheats or Nudges. Get all nine  correct and every remaining guess is safe.",
+      "rarity": "legendary",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "local_high",
+      "name": "Local High",
+      "description": "Reveals the highest value among the next three cards.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "local_low",
+      "name": "Local low",
+      "description": "Reveals the lowest value among the next three cards.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "find_the_lady",
+      "name": "Find The Lady",
+      "description": "If the next revealed card is a Queen, choose a new Power.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "konami_code",
+      "name": "Konami Code",
+      "description": "If your next four guesses are Up, Up, Down, Down, the following four guesses are safe.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "save_scum",
+      "name": "Save Scum",
+      "description": "Save the game. The next Game Over restores the deck, grid, hand, Powers, and Nudges to this point.",
+      "rarity": "legendary",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "cryogen",
+      "name": "Cryogen",
+      "description": "Freeze Energy at its current value for the next three card turns.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "equals_11",
+      "name": "Equals 11",
+      "description": "Arm this card. If it and the next revealed card total 11, choose 3 extra cheats.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "=11"
+    },
+    {
+      "id": "wl",
+      "name": "WL",
+      "description": "Win your next guess, then lose the one after. If you do, the run survives and you choose 3 extra cheats.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "W/L"
+    },
+    {
+      "id": "you_can_cheat_a_cheater",
+      "name": "You Can Cheat A Cheater",
+      "description": "After your next three correct guesses, choose two extra Cheats in addition to any normal rewards.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "C²"
+    },
+    {
+      "id": "suits_you_sir",
+      "name": "Suits You, Sir",
+      "description": "If the next card is the same suit as the current card, gain 5 Nudge +1 and 5 Nudge -1 charges.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "♣♦"
+    },
+    {
+      "id": "new_suits",
+      "name": "New Suits",
+      "description": "Watch the next four reveals. After the fourth, choose one bonus Cheat for each different suit found.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "NS"
+    },
+    {
+      "id": "all_in",
+      "name": "All In",
+      "description": "Remove all current Nudges. Get the next three guesses correct to win double the staked Nudges back.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "ALL"
+    },
+    {
+      "id": "lucky_13",
+      "name": "Lucky 13",
+      "description": "If the next revealed card is a King, gain 5 Nudge +1 and 5 Nudge -1 charges.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "13"
+    },
+    {
+      "id": "cursed_shield",
+      "name": "Cursed Shield",
+      "description": "Lose all currently stored nudges now. Gain one shield. Each shield survives one wrong guess.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "⛨"
+    },
+    {
+      "id": "one_life_left",
+      "name": "One Life Left",
+      "description": "Adds one stored life. Each life survives one wrong guess, and multiple lives can be stacked.",
+      "rarity": "legendary",
+      "included": true,
+      "glyph": "♥1"
+    },
+    {
+      "id": "killer_queen",
+      "name": "Killer Queen",
+      "description": "The run when you next guess Lower from a Queen value and reveal a King.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "KQ"
+    },
+    {
+      "id": "higher_the_better",
+      "name": "The Higher The Better",
+      "description": "Locks this card's value. You must choose Higher on your next guess and gain Nudge +1 charges equal to the card-value difference.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "⇈!"
+    },
+    {
+      "id": "lower_the_better",
+      "name": "The Lower The Better",
+      "description": "Locks this card's value. You must choose Lower on your next guess and gain Nudge -1 charges equal to the card-value difference.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "⇊!"
+    },
+    {
+      "id": "suited_and_booted",
+      "name": "Suited and Booted",
+      "description": "Survive your next guess regardless of outcome unless the revealed next card matches the current card's suit.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "♠B"
+    },
+    {
+      "id": "always_bet_on_the_black",
+      "name": "Always Bet On The Black",
+      "description": "For the next card only: if it is a Club or a Spade, the run survives even on a wrong guess.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "♠♣"
+    },
+    {
+      "id": "red_dead_redemption",
+      "name": "Red? Dead? Redemption",
+      "description": "For the next guess, a losing guess is saved if the revealed card is a Heart or Diamond.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "♥♦"
+    },
+    {
+      "id": "fuzzy_logic",
+      "name": "Fuzzy Logic",
+      "description": "For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects.",
+      "rarity": "legendary",
+      "included": true,
+      "glyph": "±1"
+    },
+    {
+      "id": "margin_of_error",
+      "name": "Margin Of Error",
+      "description": "If your next guess is wrong  by 3 or less, the run continues.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "±3"
+    },
+    {
+      "id": "corporate_icebreaker",
+      "name": "Corporate Icebreaker",
+      "description": "Hear two facts one lie about the next three cards in a random order.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "💬"
+    },
+    {
+      "id": "legends_ahead",
+      "name": "Legends Ahead",
+      "description": "Your next Cheat pick offers Legendary Cheats only.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "LA"
+    },
+    {
+      "id": "royal_flush",
+      "name": "Royal Flush?",
+      "description": "Reveals whether the next card is a 10, J, Q, K, or A.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "sell_your_soul",
+      "name": "Sell Your Soul",
+      "description": "Arm this card for the next reveal. Wrong guesses survive; naturally safe guesses discard all held Cheats and Nudges.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "coming_soon",
+      "name": "Coming Soon",
+      "description": "Reveals whether the card behind the next card is higher, lower or equal to it.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "burn_the_next_one",
+      "name": "Burn The Next One",
+      "description": "Destroy the top card. It leaves the deck without being marked on the grid.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "assemble",
+      "name": "Assemble",
+      "description": "Pulls all remaining cards matching the current value to the top of the deck, preserving every other card's order.",
+      "rarity": "legendary",
+      "included": true,
+      "glyph": "✦"
+    },
+    {
+      "id": "enchant",
+      "name": "Enchant",
+      "description": "Permanently enchants the bottom card. If it is the only way to save a wrong guess, it springs to the top and the enchantment is consumed.",
+      "rarity": "legendary",
+      "included": false,
+      "glyph": "EN"
+    },
+    {
+      "id": "number_of_the_beast",
+      "name": "The Number Of The Beast",
+      "description": "Pulls all remaining 6s to the top of the deck, preserving every other card's order.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "666"
+    },
+    {
+      "id": "jackpot",
+      "name": "Jackpot",
+      "description": "Pulls all remaining 7s to the top of the deck, preserving every other card's order.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "777"
+    },
+    {
+      "id": "emergency_cord",
+      "name": "Emergency Cord",
+      "description": "Gain 10 Nudge +1 and 10 Nudge -1, then shuffle two random hazardous Jokers into the deck.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "EC"
+    },
+    {
+      "id": "twos_company",
+      "name": "Two's Company",
+      "description": "Mark the next 2 in the deck with a temporary 2 on its back.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "2C"
+    },
+    {
+      "id": "refund",
+      "name": "Refund",
+      "description": "Return unnecessary nudges used this turn after a correct guess.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "RF"
+    },
+    {
+      "id": "tear_corner",
+      "name": "Tear Corner",
+      "description": "Tear off the top left corner of the current face card so it can be recognised in future runs.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "◰"
+    },
+    {
+      "id": "banish_it",
+      "name": "Banish It",
+      "description": "Send the current face-up card to the back of the deck and turn over the next card.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "BAN"
+    },
+    {
+      "id": "swap",
+      "name": "Swap",
+      "description": "Swap the current face-up card with the next card.",
+      "rarity": "uncommon",
+      "included": true,
+      "glyph": "⇄"
+    },
+    {
+      "id": "green_energy_boost",
+      "name": "+5 Energy",
+      "description": "Energy decks only. Gain 5 Energy.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⚡5"
+    }
+  ],
+  "powers": [
+    {
+      "id": "balanced_nudges",
+      "name": "Balanced Nudges",
+      "description": "Start each run with 5 Nudge +1 charges and 5 Nudge -1 charges.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "±"
+    },
+    {
+      "id": "updraft",
+      "name": "Updraft",
+      "description": "Start each run with 10 Nudge +1 charges.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "↑"
+    },
+    {
+      "id": "downforce",
+      "name": "Downforce",
+      "description": "Start each run with 10 Nudge -1 charges.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "↓"
+    },
+    {
+      "id": "double_bubble",
+      "name": "Double Bubble",
+      "description": "Each Nudge charge moves the card twice as far.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "2x"
+    },
+    {
+      "id": "erratic",
+      "name": "Erratic",
+      "description": "Each player-spent Nudge charge randomly moves 0, 1, 2, or 3 per charge, with equal odds.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "?"
+    },
+    {
+      "id": "double_your_luck",
+      "name": "Double Your Luck",
+      "description": "Each Nudge charge you use has a 50% chance not to be consumed. Green Energy is still spent.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "50"
+    },
+    {
+      "id": "quick_fingers",
+      "name": "Quick Fingers",
+      "description": "Choose a new Cheat every 2 successful guesses instead of every 3.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "»"
+    },
+    {
+      "id": "insurance",
+      "name": "Insurance",
+      "description": "Start each run with one general save against a wrong guess. More specific saves trigger first.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "IN"
+    },
+    {
+      "id": "lucky_charm",
+      "name": "Lucky Charm",
+      "description": "Choose three Cheats before your first guess each run.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "3C"
+    },
+    {
+      "id": "swap_stack",
+      "name": "Swap Stack",
+      "description": "Start each run with four Swap Cheats in hand.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "⇄"
+    },
+    {
+      "id": "aces_wild",
+      "name": "Aces Wild",
+      "description": "Aces count as both high and low, and can be nudged down to King while Kings can be nudged up to Ace.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "A"
+    },
+    {
+      "id": "lucky_opening",
+      "name": "Lucky Opening",
+      "description": "Start each run with four Lucky 7 Cheats in hand.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "7"
+    },
+    {
+      "id": "tears_before_playtime",
+      "name": "Tears Before Playtime",
+      "description": "Start each run with two Tear Corner Cheats in hand.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "T"
+    },
+    {
+      "id": "cheaters_prosper",
+      "name": "Cheaters Prosper",
+      "description": "Every time you play a Cheat, gain 2 Nudge +1 and 2 Nudge -1 charges.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "C+"
+    },
+    {
+      "id": "diamonds_are_forever",
+      "name": "Diamonds Are Forever",
+      "description": "Wrong guesses do not end the run while the face-up card is a Diamond.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "◇"
+    },
+    {
+      "id": "all_you_need_is_love",
+      "name": "All You Need Is Love",
+      "description": "Wrong guesses do not end the run while the face-up card is a Heart.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "♡"
+    },
+    {
+      "id": "dig_down",
+      "name": "Dig Down",
+      "description": "Wrong guesses do not end the run while the face-up card is a Spade.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "♠"
+    },
+    {
+      "id": "club_in_baby",
+      "name": "Club In Baby",
+      "description": "Wrong guesses do not end the run while the face-up card is a Club.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "♣"
+    },
+    {
+      "id": "brucie_bonus",
+      "name": "Brucie Bonus",
+      "description": "If the revealed next card matches the face-up card, immediately choose an extra Power.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "+"
+    },
+    {
+      "id": "bingo",
+      "name": "Bingo",
+      "description": "Gain 5 Nudge +1 and 5 Nudge -1 when you complete the four corners, your first horizontal row, and your second horizontal row.",
+      "rarity": "common",
+      "included": true,
+      "glyph": "B"
+    },
+    {
+      "id": "locky_7s",
+      "name": "Locky 7s",
+      "description": "Gain 10 Nudge +1 and 10 Nudge -1 charges. From then on, any card that is or becomes a 7 locks at 7 and cannot be nudged.",
+      "rarity": "rare",
+      "included": true,
+      "glyph": "7L"
+    }
+  ],
+  "jokers": [
+    {
+      "id": "yellow_joker_tearless",
+      "name": "Tearless",
+      "shortName": "Tearless",
+      "icon": "T",
+      "unlockLevel": 1,
+      "description": "Hides one torn corner from an unseen card for this run."
+    },
+    {
+      "id": "yellow_joker_nudgeless",
+      "name": "Nudgeless",
+      "shortName": "Nudge-less",
+      "icon": "N",
+      "unlockLevel": 2,
+      "description": "Removes all banked Nudge charges."
+    },
+    {
+      "id": "yellow_joker_cheatless",
+      "name": "Cheatless",
+      "shortName": "Cheat-less",
+      "icon": "C",
+      "unlockLevel": 3,
+      "description": "Removes all banked Cheat cards."
+    },
+    {
+      "id": "yellow_joker_powerless",
+      "name": "Powerless",
+      "shortName": "Power-less",
+      "icon": "P",
+      "unlockLevel": 4,
+      "description": "Removes persistent powers and clears armed power/cheat effects."
+    },
+    {
+      "id": "yellow_joker_timeless",
+      "name": "Timeless",
+      "shortName": "Timeless",
+      "icon": "T",
+      "unlockLevel": 2,
+      "description": "Shuffles recently revealed playing cards back into the deck."
+    },
+    {
+      "id": "yellow_joker_rong",
+      "name": "RONG",
+      "shortName": "RONG",
+      "icon": "R",
+      "unlockLevel": 1,
+      "description": "For the rest of this run, Higher means Lower and Lower means Higher."
+    },
+    {
+      "id": "yellow_joker_gridless",
+      "name": "Gridless",
+      "shortName": "Gridless",
+      "icon": "G",
+      "unlockLevel": 1,
+      "description": "Clears the visible found-card grid without changing cards cleared."
+    }
+  ],
+  "backs": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "description": "The standard 52! patterned back.",
+      "cost": 0,
+      "included": true,
+      "previewClass": "card-back-cosmetic-classic",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "midnight_stars",
+      "name": "Midnight Stars",
+      "description": "A dark starfield back, ready for final art.",
+      "cost": 120,
+      "included": true,
+      "previewClass": "card-back-cosmetic-midnight-stars",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "neon_table",
+      "name": "Neon Table",
+      "description": "A bright casino-glow test back.",
+      "cost": 180,
+      "included": true,
+      "previewClass": "card-back-cosmetic-neon-table",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "royal_felt",
+      "name": "Royal Felt",
+      "description": "A green felt test back for texture checks.",
+      "cost": 240,
+      "included": true,
+      "previewClass": "card-back-cosmetic-royal-felt",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "oll_logo",
+      "name": "OLL Logo",
+      "description": "OLL logo card back.",
+      "cost": 300,
+      "included": true,
+      "previewClass": "card-back-cosmetic-oll-logo",
+      "image": "images/card_backs/oll_logo.png",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "muse_logo",
+      "name": "Muse Logo",
+      "description": "Muse logo card back.",
+      "cost": 400,
+      "included": true,
+      "previewClass": "card-back-cosmetic-muse-logo",
+      "image": "images/card_backs/muse_logo.png",
+      "hiddenWhenUnowned": false
+    },
+    {
+      "id": "rocco_birthday",
+      "name": "Rocco Birthday",
+      "description": "Happy birthday, Rocco!",
+      "cost": 0,
+      "included": false,
+      "hiddenWhenUnowned": true,
+      "previewClass": "card-back-cosmetic-rocco-birthday",
+      "image": "images/card_backs/rocco_birthday.png"
+    },
+    {
+      "id": "maraoke",
+      "name": "Maraoke",
+      "description": "Never. Higher. Alone.",
+      "cost": 100,
+      "included": true,
+      "hiddenWhenUnowned": false,
+      "image": "images/card_backs/Maraoke.png"
+    }
+  ],
+  "cards": [
+    {
+      "id": "spades_A",
+      "rank": "A",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_ace.png"
+    },
+    {
+      "id": "spades_2",
+      "rank": "2",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_02.png"
+    },
+    {
+      "id": "spades_3",
+      "rank": "3",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_03.png"
+    },
+    {
+      "id": "spades_4",
+      "rank": "4",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_04.png"
+    },
+    {
+      "id": "spades_5",
+      "rank": "5",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_05.png"
+    },
+    {
+      "id": "spades_6",
+      "rank": "6",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_06.png"
+    },
+    {
+      "id": "spades_7",
+      "rank": "7",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_07.png"
+    },
+    {
+      "id": "spades_8",
+      "rank": "8",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_08.png"
+    },
+    {
+      "id": "spades_9",
+      "rank": "9",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_09.png"
+    },
+    {
+      "id": "spades_10",
+      "rank": "10",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_10.png"
+    },
+    {
+      "id": "spades_J",
+      "rank": "J",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_jack.png"
+    },
+    {
+      "id": "spades_Q",
+      "rank": "Q",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_queen.png"
+    },
+    {
+      "id": "spades_K",
+      "rank": "K",
+      "suit": "♠",
+      "filename": "images/SmallCards/spades_king.png"
+    },
+    {
+      "id": "hearts_A",
+      "rank": "A",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_ace.png"
+    },
+    {
+      "id": "hearts_2",
+      "rank": "2",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_02.png"
+    },
+    {
+      "id": "hearts_3",
+      "rank": "3",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_03.png"
+    },
+    {
+      "id": "hearts_4",
+      "rank": "4",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_04.png"
+    },
+    {
+      "id": "hearts_5",
+      "rank": "5",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_05.png"
+    },
+    {
+      "id": "hearts_6",
+      "rank": "6",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_06.png"
+    },
+    {
+      "id": "hearts_7",
+      "rank": "7",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_07.png"
+    },
+    {
+      "id": "hearts_8",
+      "rank": "8",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_08.png"
+    },
+    {
+      "id": "hearts_9",
+      "rank": "9",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_09.png"
+    },
+    {
+      "id": "hearts_10",
+      "rank": "10",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_10.png"
+    },
+    {
+      "id": "hearts_J",
+      "rank": "J",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_jack.png"
+    },
+    {
+      "id": "hearts_Q",
+      "rank": "Q",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_queen.png"
+    },
+    {
+      "id": "hearts_K",
+      "rank": "K",
+      "suit": "♥",
+      "filename": "images/SmallCards/hearts_king.png"
+    },
+    {
+      "id": "diamonds_A",
+      "rank": "A",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_ace.png"
+    },
+    {
+      "id": "diamonds_2",
+      "rank": "2",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_02.png"
+    },
+    {
+      "id": "diamonds_3",
+      "rank": "3",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_03.png"
+    },
+    {
+      "id": "diamonds_4",
+      "rank": "4",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_04.png"
+    },
+    {
+      "id": "diamonds_5",
+      "rank": "5",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_05.png"
+    },
+    {
+      "id": "diamonds_6",
+      "rank": "6",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_06.png"
+    },
+    {
+      "id": "diamonds_7",
+      "rank": "7",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_07.png"
+    },
+    {
+      "id": "diamonds_8",
+      "rank": "8",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_08.png"
+    },
+    {
+      "id": "diamonds_9",
+      "rank": "9",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_09.png"
+    },
+    {
+      "id": "diamonds_10",
+      "rank": "10",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_10.png"
+    },
+    {
+      "id": "diamonds_J",
+      "rank": "J",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_jack.png"
+    },
+    {
+      "id": "diamonds_Q",
+      "rank": "Q",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_queen.png"
+    },
+    {
+      "id": "diamonds_K",
+      "rank": "K",
+      "suit": "♦",
+      "filename": "images/SmallCards/diamonds_king.png"
+    },
+    {
+      "id": "clubs_A",
+      "rank": "A",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_ace.png"
+    },
+    {
+      "id": "clubs_2",
+      "rank": "2",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_02.png"
+    },
+    {
+      "id": "clubs_3",
+      "rank": "3",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_03.png"
+    },
+    {
+      "id": "clubs_4",
+      "rank": "4",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_04.png"
+    },
+    {
+      "id": "clubs_5",
+      "rank": "5",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_05.png"
+    },
+    {
+      "id": "clubs_6",
+      "rank": "6",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_06.png"
+    },
+    {
+      "id": "clubs_7",
+      "rank": "7",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_07.png"
+    },
+    {
+      "id": "clubs_8",
+      "rank": "8",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_08.png"
+    },
+    {
+      "id": "clubs_9",
+      "rank": "9",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_09.png"
+    },
+    {
+      "id": "clubs_10",
+      "rank": "10",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_10.png"
+    },
+    {
+      "id": "clubs_J",
+      "rank": "J",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_jack.png"
+    },
+    {
+      "id": "clubs_Q",
+      "rank": "Q",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_queen.png"
+    },
+    {
+      "id": "clubs_K",
+      "rank": "K",
+      "suit": "♣",
+      "filename": "images/SmallCards/clubs_king.png"
+    }
+  ]
+}

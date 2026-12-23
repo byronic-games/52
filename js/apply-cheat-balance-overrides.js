@@ -141,6 +141,10 @@
         cheat[key] = override[key];
       });
 
+      if (typeof override.description === "string" && override.description.trim()) {
+        cheat.description = override.description;
+      }
+
       if (typeof CHEAT_DESCRIPTIONS !== "undefined" && CHEAT_DESCRIPTIONS) {
         if (
           cheat.name !== previousName &&

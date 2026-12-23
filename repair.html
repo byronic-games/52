@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-game-repair>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141218">
+  <title>Refresh 52! Game Files</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:#141218;color:#f6f0e7;font:16px/1.5 system-ui;padding:24px}main{max-width:460px}h1{font-size:26px}button,a{font:inherit}button{width:100%;padding:15px;margin:8px 0;border:0;border-radius:10px;background:#f5f0e8;color:#151218;font-weight:700}button:disabled{opacity:.6}a{color:#c8ff3d}.secondary{background:#302a36;color:#f5f0e8}#repair-status{min-height:3em}
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Refresh 52! game files</h1>
+    <p>If an update leaves the game blank, use this to download fresh game files.</p>
+    <p>Your XP, unlocks, scores, Daily history, card changes, purchases and settings stay on this device. This does not clear your saved progress.</p>
+    <button id="repair-game" type="button">Refresh Game Files (Keep Progress)</button>
+    <button id="backup-progress" class="secondary" type="button">Download Progress Backup</button>
+    <p id="repair-status" role="status" aria-live="polite"></p>
+    <a href="index.html">Return to 52!</a>
+    <noscript><p>Enable JavaScript to refresh the game files.</p></noscript>
+  </main>
+  <script>
+    // Standalone and dependency-free, so old/broken game scripts cannot block repair.
+    (function () {
+      const status = document.getElementById('repair-status');
+      const button = document.getElementById('repair-game');
+      document.getElementById('backup-progress').onclick = () => {
+        try {
+          const progress = {};
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key.startsWith('hl_prototype_') || key.startsWith('oll_52_')) progress[key] = localStorage.getItem(key);
+          }
+          const blob = new Blob([JSON.stringify({ game: '52!', format: 1, createdAt: new Date().toISOString(), progress }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = '52-progress-backup.json';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          status.textContent = 'Backup downloaded. Keep it somewhere safe.';
+        } catch (error) {
+          console.error(error);
+          status.textContent = 'The backup could not be downloaded. Your saved progress has not been changed.';
+        }
+      };
+      button.onclick = async () => {
+        if (!navigator.onLine) {
+          status.textContent = 'Connect to the internet before refreshing game files.';
+          return;
+        }
+        button.disabled = true;
+        status.textContent = 'Checking the connection…';
+        try {
+          // A unique non-navigation request cannot be satisfied by an old offline shell.
+          const check = new URL('repair.html', location.href);
+          check.searchParams.set('connection-check', Date.now());
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 12000);
+          try {
+            const response = await fetch(check.href, { cache: 'no-store', signal: controller.signal });
+            if (!response.ok || !(await response.text()).includes('data-game-repair')) throw new Error('Game server unavailable');
+          } finally {
+            clearTimeout(timeout);
+          }
+          status.textContent = 'Refreshing game files. Your progress is being kept…';
+          const scope = new URL('./', location.href).href;
+          if ('serviceWorker' in navigator) {
+            const registrations = await navigator.serviceWorker.getRegistrations();
+            await Promise.all(registrations.filter(registration => registration.scope === scope).map(registration => registration.unregister()));
+          }
+          if ('caches' in window) {
+            const names = await caches.keys();
+            await Promise.all(names.filter(name => name.startsWith('byronic-52-')).map(name => caches.delete(name)));
+          }
+          // Never clear localStorage, sessionStorage, cookies or IndexedDB.
+          const home = new URL('index.html', location.href);
+          home.searchParams.set('refreshed', Date.now());
+          window.location.replace(home.href);
+        } catch (error) {
+          console.error(error);
+          status.textContent = 'Could not refresh the game files. Check your connection and try again. Your saved progress has not been changed.';
+          button.disabled = false;
+        }
+      };
+    })();
+  </script>
+</body>
+</html>

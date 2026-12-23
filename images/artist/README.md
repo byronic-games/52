@@ -1,0 +1,1 @@
+Drop optional PNGs into the exact paths listed in artwork/asset-inventory.xlsx. Missing/corrupt files keep the current generated fallback. See artwork/generation-prompt.md. Do not rename existing card image files.

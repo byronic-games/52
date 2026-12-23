@@ -938,6 +938,7 @@ function previewPendingRunBehindPowerChoice(deck, runMode = "standard", deckKey 
   state.cursedShieldArmed = false;
   state.cursedShieldCharges = 0;
   state.redDeadRedemptionArmed = false;
+  state.fuzzyLogicActive = false;
   state.lucky13Armed = false;
   state.blackjackArmed = false;
   state.diamondGeezerArmed = false;
@@ -1301,6 +1302,7 @@ function startRunWithPower(powerId) {
     temporaryMessageText: "",
     temporaryMessageUntil: 0,
     playerLog: [],
+    runRandomState: null,
     lastPlayerLogMessage: "",
     gameOver: false,
     openingPreview: false,
@@ -1398,6 +1400,7 @@ function startRunWithPower(powerId) {
     fiveAliveNudgeLocked: false,
     marginForErrorArmed: false,
     hotOrColdArmed: false,
+    fuzzyLogicActive: false,
     stitchInTimeArmed: false,
     sellYourSoulArmed: false,
     higherHigherHigherRemaining: 0,
@@ -2368,7 +2371,7 @@ function getAdjustedNextNudgeTarget(baseDelta) {
 }
 
 function rollErraticNudgeAmount() {
-  return Math.floor(Math.random() * 4);
+  return Math.floor(getRunRandom() * 4);
 }
 
 function getActiveNudgeDelta(baseDelta, options = {}) {
@@ -2521,7 +2524,7 @@ function useNudgeCharge(direction) {
   const erraticActive = runHasPower("erratic");
   const erraticAmount = erraticActive ? rollErraticNudgeAmount() : 1;
   const doubleYourLuckActive = runHasPower("double_your_luck") && !blankSpaceActive;
-  const nudgeChargeKept = doubleYourLuckActive && Math.random() < 0.5;
+  const nudgeChargeKept = doubleYourLuckActive && getRunRandom() < 0.5;
   const appliedDelta = direction === "up"
     ? getActiveNudgeDelta(erraticAmount)
     : getActiveNudgeDelta(-erraticAmount);
@@ -2817,7 +2820,7 @@ function applyTearlessJoker() {
     return "A Yellow Joker searched for torn cards, but none were still hidden in this run.";
   }
 
-  const unseenTornCard = unseenTornCards[Math.floor(Math.random() * unseenTornCards.length)];
+  const unseenTornCard = unseenTornCards[Math.floor(getRunRandom() * unseenTornCards.length)];
   if (!state.temporaryCardBackRepairs || typeof state.temporaryCardBackRepairs !== "object") {
     state.temporaryCardBackRepairs = {};
   }
@@ -2893,6 +2896,7 @@ function applyGridlessJoker() {
 }
 
 function clearArmedPowerEffects() {
+  state.fuzzyLogicActive = false;
   state.lucky7Armed = false;
   state.fiveAliveArmed = false;
   state.fiveAliveNudgeLocked = false;
@@ -3128,7 +3132,7 @@ function maybeBiasUpcomingCardForNewPlayers() {
 
   // Pick a random valid candidate and swap it into the next slot
   const chosenIndex =
-    candidateIndexes[Math.floor(Math.random() * candidateIndexes.length)];
+    candidateIndexes[Math.floor(getRunRandom() * candidateIndexes.length)];
 
   const temp = state.deck[nextIndex];
   state.deck[nextIndex] = state.deck[chosenIndex];
@@ -3320,6 +3324,7 @@ function makeGuess(type) {
   const fiveAliveWasArmed = !!state.fiveAliveArmed;
   const marginForErrorWasArmed = !!state.marginForErrorArmed;
   const hotOrColdWasArmed = !!state.hotOrColdArmed;
+  const fuzzyLogicWasActive = !!state.fuzzyLogicActive;
   const stitchInTimeWasArmed = !!state.stitchInTimeArmed;
   const sellYourSoulWasArmed = !!state.sellYourSoulArmed;
   const higherHigherHigherRemainingBeforeGuess = Number(state.higherHigherHigherRemaining || 0);
@@ -3397,6 +3402,7 @@ function makeGuess(type) {
   let rescuedBySuitedAndBooted = false;
   let rescuedByMarginForError = false;
   let rescuedByHotOrCold = false;
+  let rescuedByFuzzyLogic = false;
   let rescuedByStitchInTime = false;
   let rescuedBySellYourSoul = false;
   let comparisonCorrect = false;
@@ -3521,12 +3527,14 @@ function makeGuess(type) {
     const rescuedByFiveAlive = !comparisonCorrect && fiveAliveWasArmed;
     rescuedByMarginForError = !comparisonCorrect && marginForErrorWasArmed && revealDistance <= 2;
     rescuedByHotOrCold = !comparisonCorrect && hotOrColdWasArmed && revealDistance <= 3;
+    rescuedByFuzzyLogic = !comparisonCorrect && fuzzyLogicWasActive && revealDistance === 1;
     rescuedByStitchInTime = !comparisonCorrect && stitchInTimeWasArmed;
     const rescuedByGodSaveKing = !comparisonCorrect && godSaveKingWasArmed && getNextComparisonValueForGuess(next) === 13;
     rescuedByAlwaysBetBlack = !comparisonCorrect && alwaysBetBlackWasArmed && (nextSuitForResolution === SUITS[0] || nextSuitForResolution === SUITS[3]);
     rescuedByRedDeadRedemption = !comparisonCorrect && redDeadRedemptionWasArmed && (nextSuitForResolution === SUITS[1] || nextSuitForResolution === SUITS[2]);
     rescuedByKillerQueen =
       !comparisonCorrect &&
+      !rescuedByFuzzyLogic &&
       type === "lower" &&
       Number.isFinite(currentComparisonValue) &&
       currentComparisonValue === 12 &&
@@ -3541,6 +3549,7 @@ function makeGuess(type) {
       rescuedByFiveAlive ||
       rescuedByMarginForError ||
       rescuedByHotOrCold ||
+      rescuedByFuzzyLogic ||
       rescuedByStitchInTime ||
       rescuedByGodSaveKing ||
       rescuedByAlwaysBetBlack ||
@@ -3595,6 +3604,7 @@ function makeGuess(type) {
       rescuedByFiveAlive ||
       rescuedByMarginForError ||
       rescuedByHotOrCold ||
+      rescuedByFuzzyLogic ||
       rescuedByStitchInTime ||
       rescuedByGodSaveKing ||
       rescuedByAlwaysBetBlack ||
@@ -3715,6 +3725,8 @@ function makeGuess(type) {
       rescuedBySuitedAndBooted,
       rescuedByMarginForError,
       rescuedByHotOrCold,
+      rescuedByFuzzyLogic,
+      fuzzyLogicWasActive,
       rescuedByStitchInTime,
       energyAfter: state.energy || 0,
       message: lossDetail,
@@ -3736,7 +3748,8 @@ function makeGuess(type) {
   const revealWasInGrid = state.gridCardIds instanceof Set && state.gridCardIds.has(next.id);
   const bingoAwards = advanceToCard(next, { awardBingo: true });
   // Keep presentation tied to the resolved save, before consumed effects disappear.
-  const rescue = rescuedByKillerQueen ? { kind: "queen", label: "Killer Queen" }
+  let rescue = rescuedByFuzzyLogic ? { kind: "shield", label: "Fuzzy Logic" }
+    : rescuedByKillerQueen ? { kind: "queen", label: "Killer Queen" }
     : rescuedByInsurance ? { kind: "shield", label: "Insurance", power: true }
     : rescuedByCursedShield ? { kind: "shield", label: "Cursed Shield" }
     : rescuedByOneLifeLeft ? { kind: "shield", label: "One Life Left" }
@@ -3754,6 +3767,21 @@ function makeGuess(type) {
         : fiveAliveWasArmed ? { kind: "magic", label: "Five Alive" }
         : godSaveKingWasArmed ? { kind: "shield", label: "God Save the King" } : null
       : null;
+  const comparisonWouldLose = (type === "higher" && nextComparisonValue < currentComparisonValue)
+    || (type === "lower" && nextComparisonValue > currentComparisonValue);
+  if (!rescue && comparisonWouldLose && !jokerAutoCorrect) {
+    rescue = aceAutoWin ? { kind: "magic", label: "Aces Wild", power: true }
+      : nineDartAutoCorrectWasActive ? { kind: "magic", label: "9 Dart Finish" }
+      : konamiAutoCorrectWasActive ? { kind: "magic", label: "Konami Code" }
+      : oddOneOutWasArmed ? { kind: "magic", label: "Odd One Out" }
+      : wlCompleted ? { kind: "magic", label: "W/L" } : null;
+  }
+  if (rescue && typeof addPlayerLogEntry === "function") {
+    addPlayerLogEntry(
+      `${rescue.label} (${rescue.power ? "Power" : "Cheat"}) saved an incorrect ${type === "higher" ? "Higher" : "Lower"} guess. ${describeCard(prevCard)} revealed ${describeCard(next)}.`,
+      { summary: `${rescue.label} saved an incorrect guess` }
+    );
+  }
   queueCardRevealAnimation({
     outcome: "correct",
     rescue,
@@ -3879,6 +3907,8 @@ function makeGuess(type) {
       enchantedSaveOriginalIndex,
       rescuedByKillerQueen,
       rescuedBySuitedAndBooted,
+      rescuedByFuzzyLogic,
+      fuzzyLogicWasActive,
       dailyFinalBonus,
       energyAfter: state.energy || 0,
     });
@@ -3951,7 +3981,9 @@ function makeGuess(type) {
   appendRunDebugLog("guess_resolved", {
     guess: type,
     outcome: "correct",
-    reason: aceAutoWin
+    reason: rescuedByFuzzyLogic
+      ? "fuzzy_logic"
+      : aceAutoWin
       ? "ace_auto_win"
       : match
         ? "match"
@@ -3995,6 +4027,7 @@ function makeGuess(type) {
     fiveAliveWasArmed,
     marginForErrorWasArmed,
     hotOrColdWasArmed,
+    fuzzyLogicWasActive,
     stitchInTimeWasArmed,
     higherHigherHigherRemainingBeforeGuess,
     higherHigherHigherCompleted,
@@ -4040,6 +4073,7 @@ function makeGuess(type) {
     rescuedBySuitedAndBooted,
     rescuedByMarginForError,
     rescuedByHotOrCold,
+    rescuedByFuzzyLogic,
     rescuedByStitchInTime,
     blankSpaceWasActive,
     nudgeNudgeWasArmed,
@@ -4251,7 +4285,7 @@ function makeGuess(type) {
   const killerQueenText = rescuedByKillerQueen
     ? ` Killer Queen saved this guess. ${state.killerQueenLives || 0} ${state.killerQueenLives === 1 ? "save" : "saves"} left.`
     : "";
-  const rescueBonusText = `${rescuedByCursedShield ? " Cursed Shield saved this guess." : ""}${rescuedByRedDeadRedemption ? " Red? Dead? Redemption saved this guess." : ""}${rescuedBySuitedAndBooted ? " Suited and Booted saved this guess." : ""}${rescuedByMarginForError ? " Margin For Error saved this guess." : ""}${rescuedByHotOrCold ? " Margin Of Error saved this guess." : ""}${rescuedByStitchInTime ? " A Stitch In Time saved this guess." : ""}${sellYourSoulResult.savedText}${sellYourSoulResult.penaltyText}${oneLifeLeftText}${insuranceText}${enchantText}${killerQueenText}${forcedRewardText}${wlAdvanceText}${equals11MissText}${higherHigherHigherText}${refundText}${bingoAwardText}${timedEffectText}`;
+  const rescueBonusText = `${rescuedByCursedShield ? " Cursed Shield saved this guess." : ""}${rescuedByRedDeadRedemption ? " Red? Dead? Redemption saved this guess." : ""}${rescuedBySuitedAndBooted ? " Suited and Booted saved this guess." : ""}${rescuedByMarginForError ? " Margin For Error saved this guess." : ""}${rescuedByHotOrCold ? " Margin Of Error saved this guess." : ""}${rescuedByFuzzyLogic ? " Fuzzy Logic saved this guess." : ""}${rescuedByStitchInTime ? " A Stitch In Time saved this guess." : ""}${sellYourSoulResult.savedText}${sellYourSoulResult.penaltyText}${oneLifeLeftText}${insuranceText}${enchantText}${killerQueenText}${forcedRewardText}${wlAdvanceText}${equals11MissText}${higherHigherHigherText}${refundText}${bingoAwardText}${timedEffectText}`;
 
   if (state.streak >= getCheatRewardThreshold()) {
     state.streak = 0;
@@ -4352,6 +4386,11 @@ function makeGuess(type) {
   }
   if (fiveAliveWasArmed) {
     state.message = appendEnergyFeedback(`✅ Correct! Five Alive was spent. (${buildComparisonSnippet(prevCard, currentComparisonValue, next, nextComparisonValue)})`, revealDistance);
+    render();
+    return;
+  }
+  if (rescuedByFuzzyLogic) {
+    state.message = appendEnergyFeedback(`Fuzzy Logic saved the run - the values differed by 1. It remains active.${forcedRewardText}${bingoAwardText}${timedEffectText}`, revealDistance);
     render();
     return;
   }

@@ -308,7 +308,7 @@ function applyAnimatedCurrentCardNudge(targetValue) {
   return true;
 }
 
-function getWeightedRandomIndex(items, getWeight, rng = Math.random) {
+function getWeightedRandomIndex(items, getWeight, rng = getRunRandom) {
   const totalWeight = items.reduce((sum, item) => sum + Math.max(0, getWeight(item)), 0);
   if (totalWeight <= 0) return -1;
 
@@ -455,6 +455,7 @@ const CHEAT_DESCRIPTIONS = {
   "Always Bet On The Black": "For the next card only: if it is a Club or a Spade, the run survives even on a wrong guess.",
   "Red? Dead? Redemption": "For the next guess, a losing guess is saved if the revealed card is a Heart or Diamond.",
   "Margin Of Error": "If your next guess is wrong by 3 or less, the run continues.",
+  "Fuzzy Logic": "For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects.",
   "Corporate Icebreaker": "Hear two true value-and-suit facts and one believable lie about the next three cards.",
   "Legends Ahead": "Your next Cheat pick offers Legendary Cheats only.",
   "Royal Flush": "Reveals whether the next face-down card is a royal card: 10, J, Q, K, or A.",
@@ -2176,6 +2177,24 @@ const CHEATS = [
     },
   },
   {
+    id: "fuzzy_logic",
+    name: "Fuzzy Logic",
+    rarity: "legendary",
+    weight: 0.65,
+    included: true,
+    unlockAt: 30,
+    stacking: "unique",
+    consumeOnUse: false,
+    shouldConsumeResult: (result) => typeof result === "string" && result.startsWith("Fuzzy Logic activated"),
+    use: () => {
+      if (!state.current || state.gameOver) return "Fuzzy Logic needs an active run.";
+      if (state.fuzzyLogicActive) return "Fuzzy Logic is already active.";
+      if (!getNextCardAt(1)) return "Fuzzy Logic needs cards left to reveal.";
+      state.fuzzyLogicActive = true;
+      return "Fuzzy Logic activated - wrong guesses differing by exactly 1 survive for the rest of this run.";
+    },
+  },
+  {
     id: "margin_of_error",
     name: "Margin Of Error",
     rarity: "common",
@@ -2555,6 +2574,7 @@ function getEligibleCheatPool(includeAll = false) {
   return CHEATS.filter((c) => {
     if (!c.included) return false;
     if (c.id === "green_energy_boost") return false; // injected separately for controlled Green frequency
+    if (c.id === "fuzzy_logic" && state.fuzzyLogicActive) return false;
     if (c.greenOnly && !greenRun) return false;
     if (!includeAll && (state.metaProgression ?? 0) < (c.unlockAt ?? 0)) return false;
 
@@ -2574,9 +2594,9 @@ function getEligibleCheatPool(includeAll = false) {
   }).sort((a, b) => String(a.id).localeCompare(String(b.id)));
 }
 
-function maybeInjectGreenEnergyCheatOption(options, count, rngFn = Math.random) {
+function maybeInjectGreenEnergyCheatOption(options, count, rngFn = getRunRandom) {
   if (!isGreenDeckRun()) return options;
-  if ((rngFn?.() ?? Math.random()) > (2 / 3)) return options;
+  if ((rngFn?.() ?? getRunRandom()) > (2 / 3)) return options;
 
   const energyCheat = CHEATS.find((cheat) => cheat.id === "green_energy_boost");
   if (!energyCheat) return options;
@@ -2588,7 +2608,7 @@ function maybeInjectGreenEnergyCheatOption(options, count, rngFn = Math.random) 
     return options;
   }
 
-  const replaceIndex = Math.max(0, Math.floor((rngFn?.() ?? Math.random()) * Math.max(1, options.length)));
+  const replaceIndex = Math.max(0, Math.floor((rngFn?.() ?? getRunRandom()) * Math.max(1, options.length)));
   options[replaceIndex] = injected;
   return options;
 }
@@ -2613,12 +2633,12 @@ function getRandomCheatOptions(count = 3, seedString = "", includeAll = false) {
     : null;
 
   while (options.length < count && pool.length > 0) {
-    const idx = getWeightedRandomIndex(pool, getCheatWeight, seeded ? rng : Math.random);
+    const idx = getWeightedRandomIndex(pool, getCheatWeight, seeded ? rng : getRunRandom);
     if (idx < 0) break;
     options.push(pool.splice(idx, 1)[0]);
   }
 
-  maybeInjectGreenEnergyCheatOption(options, count, seeded ? rng : Math.random);
+  maybeInjectGreenEnergyCheatOption(options, count, seeded ? rng : getRunRandom);
   return options;
 }
 
@@ -2636,7 +2656,7 @@ function getLegendaryCheatOptions(count = 3, seedString = "", includeAll = false
   };
 
   while (options.length < count && pool.length > 0) {
-    const idx = getWeightedRandomIndex(pool, getLegendaryWeight, seeded ? rng : Math.random);
+    const idx = getWeightedRandomIndex(pool, getLegendaryWeight, seeded ? rng : getRunRandom);
     if (idx < 0) break;
     options.push(pool.splice(idx, 1)[0]);
   }
@@ -2654,7 +2674,7 @@ function getTutorialCheatOptions(count = 2, seedString = "", includeAll = false)
     : null;
 
   while (options.length < count && pool.length > 0) {
-    const idx = getWeightedRandomIndex(pool, getCheatWeight, seeded ? rng : Math.random);
+    const idx = getWeightedRandomIndex(pool, getCheatWeight, seeded ? rng : getRunRandom);
     if (idx < 0) break;
     options.push(pool.splice(idx, 1)[0]);
   }

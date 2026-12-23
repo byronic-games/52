@@ -145,6 +145,19 @@ function stringToSeedNumber(str) {
       return h >>> 0;
     }
 
+// Gameplay draws live in state so a checkpoint also rewinds chance outcomes.
+// Visual effects keep using Math.random and cannot advance this stream.
+function getRunRandom() {
+  const previous = Number.isInteger(state.runRandomState)
+    ? state.runRandomState
+    : stringToSeedNumber(`${GAME_VERSION}|${state.runSeed || "NO-SEED"}|gameplay-v1`);
+  state.runRandomState = (previous + 0x6D2B79F5) >>> 0;
+  let t = state.runRandomState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 function randomSeedString(length = 6) {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       let out = "";

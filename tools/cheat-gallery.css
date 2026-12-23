@@ -1,0 +1,20 @@
+body.cheat-gallery { display:block; height:auto; min-height:100vh; overflow:auto; margin:0; padding:20px; background:#20172b; color:#f7f3fc; font-family:Arial,sans-serif; }
+.cheat-gallery > header { max-width:950px; margin:0 auto 24px; }
+body.cheat-gallery #cheat-choice-container { display:block; position:static; width:auto; height:auto; max-width:1200px; max-height:none; margin:auto; padding:0; background:none; border:0; box-shadow:none; overflow:visible; transform:none; }
+.gallery-items { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; }
+.gallery-item { padding:16px; border:1px solid #ffffff25; border-radius:16px; background:#ffffff08; container-type:inline-size; }
+.gallery-coin { display:flex; justify-content:center; min-height:90px; align-items:center; }
+.gallery-item h3 { margin:10px 0 8px; font-size:16px; }
+.gallery-item p { font-size:14px; line-height:1.4; }
+.gallery-item code { font-size:11px; overflow-wrap:anywhere; }
+.gallery-item .review-status { color:#d9c4ed; font-size:12px; }
+.gallery-item [data-load="missing"] { color:#ffb0b0; }
+.cheat-gallery h2 { margin:26px 0 12px; text-transform:capitalize; }
+@media(max-width:520px) { body.cheat-gallery { padding:12px; } .gallery-items { grid-template-columns:1fr; } }
+.cheat-gallery a { color:#d7c2ff; }
+.review-refinements .gallery-items { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.review-refinements .gallery-item { padding:10px; }
+.review-refinements .gallery-item p { font-size:12px; }
+.review-refinements .gallery-item code,
+.review-refinements .gallery-item .review-status { display:none; }
+.review-refinements h1 { font-size:23px; }

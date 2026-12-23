@@ -332,7 +332,7 @@ function pickPowerOptionFromPool(pool, seeded, rng) {
   if (!pool.length) return null;
   const idx = seeded
     ? Math.floor(rng() * pool.length)
-    : Math.floor(Math.random() * pool.length);
+    : Math.floor(getRunRandom() * pool.length);
   return pool.splice(idx, 1)[0] || null;
 }
 
@@ -366,7 +366,7 @@ function getRandomPowerOptions(count = 2, seedString = "", includeAll = false, e
       }
 
       if (options.length > 1) {
-        const shouldSwapOrder = seeded ? rng() >= 0.5 : Math.random() >= 0.5;
+        const shouldSwapOrder = seeded ? rng() >= 0.5 : getRunRandom() >= 0.5;
         if (shouldSwapOrder) {
           options.reverse();
         }

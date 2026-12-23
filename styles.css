@@ -5648,13 +5648,12 @@ body[data-effects="reduced"] *::after {
   margin: 0;
   transform-origin: center center;
   transition: none;
+  will-change: transform, opacity;
 }
 
 #cheat-choice-flyout.is-moving {
   transition:
     opacity 270ms ease-in-out,
-    left 270ms ease-in-out,
-    top 270ms ease-in-out,
     transform 270ms ease-in-out;
 }
 
@@ -6806,15 +6805,14 @@ body[data-visuals="new"] .memory-card-suit[data-suit="♣"] {
 .grid-suit-trail.red { color: #dc264c; }
 .grid-suit-trail.black { color: #251d36; }
 
-.layout-spacer-cards-bottom {
-  position: relative;
-}
-
-#cheat-progress {
+#cheats-panel > #cheat-progress {
   position: absolute;
-  left: 0;
+  grid-column: 3;
+  grid-row: 1;
+  left: clamp(14px, 4cqw, 20px);
   right: 0;
-  bottom: 4px;
+  top: -12px;
+  bottom: auto;
   height: 4px;
   display: flex;
   gap: 4px;
@@ -6845,4 +6843,95 @@ body[data-visuals="new"] .memory-card-suit[data-suit="♣"] {
 body[data-effects="reduced"] #cheat-progress > span { transition: none; }
 @media (prefers-reduced-motion: reduce) {
   #cheat-progress > span { transition: none; }
+}
+
+/* Prefer whole words for all Cheat names; the artwork helper fits long words first. */
+.cheat-name,
+#cheat-choice-container .cheat-name {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+  text-wrap: balance;
+}
+
+/* Cheat coin content: use the same readable artwork in choices, flyouts and inventory. */
+#cheat-choice-container .choice-card.cheat-choice-card,
+#cheat-choice-flyout.cheat-button,
+#cheat-list > .cheat-button:not(.nudge-cheat-button) {
+  --choice-text-shadow: 0 1px 1px #15192388;
+  flex-direction: column;
+  gap: 3px !important;
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card[data-choice-ink="dark"],
+#cheat-choice-flyout[data-choice-ink="dark"],
+#cheat-list > .cheat-button:not(.nudge-cheat-button)[data-choice-ink="dark"] {
+  --choice-text-shadow: none;
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card > .cheat-icon,
+#cheat-choice-flyout > .cheat-icon,
+#cheat-list > .cheat-button:not(.nudge-cheat-button) > .cheat-icon {
+  position: static;
+  width: min(90%, calc(clamp(26px, 7.5cqw, 36px) * var(--artist-art-aspect, 1))) !important;
+  height: auto !important;
+  aspect-ratio: var(--artist-art-aspect, 1);
+  flex: 0 0 auto;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: var(--choice-text-shadow);
+  pointer-events: none;
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card > .cheat-icon.artist-art-loaded,
+#cheat-choice-flyout > .cheat-icon.artist-art-loaded,
+#cheat-list > .cheat-button:not(.nudge-cheat-button) > .cheat-icon.artist-art-loaded {
+  width: min(106.2%, calc(clamp(26px, 7.5cqw, 36px) * 1.18 * var(--artist-art-aspect, 1))) !important;
+  background-image: var(--artist-art-image) !important;
+  background-size: contain !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-color: transparent !important;
+  color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 0 0.55px #151923) drop-shadow(0 0.5px 0.65px #15192399);
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card[data-choice-ink="dark"] > .cheat-icon.artist-art-loaded,
+#cheat-choice-flyout[data-choice-ink="dark"] > .cheat-icon.artist-art-loaded,
+#cheat-list > .cheat-button:not(.nudge-cheat-button)[data-choice-ink="dark"] > .cheat-icon.artist-art-loaded {
+  background-image: var(--artist-art-image-dark, var(--artist-art-image)) !important;
+}
+
+/* Navy draft pictograms retain their supplied colours on darker rarity coins. */
+#cheat-choice-container .choice-card.cheat-choice-card[data-choice-ink="light"] > .cheat-icon.artist-art-loaded,
+#cheat-choice-flyout[data-choice-ink="light"] > .cheat-icon.artist-art-loaded,
+#cheat-list > .cheat-button:not(.nudge-cheat-button)[data-choice-ink="light"] > .cheat-icon.artist-art-loaded {
+  filter: drop-shadow(0 0 0.65px #fff4dbcc);
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card > .cheat-name,
+#cheat-choice-flyout > .cheat-name,
+#cheat-list > .cheat-button:not(.nudge-cheat-button) > .cheat-name {
+  position: static;
+  width: 100%;
+  max-width: none;
+  height: auto;
+  flex: 0 0 auto;
+  margin: 0;
+  text-align: center;
+  color: var(--cheat-coin-text) !important;
+  line-height: 1.05;
+  font-size: clamp(0.48rem, 1.72cqw, 0.72rem) !important;
+  overflow-wrap: normal;
+  text-shadow: var(--choice-text-shadow);
+  pointer-events: none;
+}
+
+#cheat-choice-container .choice-card.cheat-choice-card[data-long-name="true"] > .cheat-name,
+#cheat-choice-flyout[data-long-name="true"] > .cheat-name,
+#cheat-list > .cheat-button:not(.nudge-cheat-button)[data-long-name="true"] > .cheat-name {
+  font-size: calc(clamp(0.48rem, 1.72cqw, 0.72rem) * 0.88) !important;
 }

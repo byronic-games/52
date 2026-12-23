@@ -330,6 +330,14 @@
         name.textContent = `Unknown ${typeLabel}`;
       }
       button.append(rarity, name);
+      if (discovered) {
+        const art = document.createElement("span");
+        art.className = "collection-discovery-art";
+        const group = { Cheat: "cheats", Power: "powers", Joker: "joker-symbols" }[typeLabel];
+        if (group) art.dataset.artwork = `${group}/${entry.id}`;
+        art.setAttribute("aria-hidden", "true");
+        button.appendChild(art);
+      }
       if (detailText) {
         detail.className = "collection-discovery-detail";
         detail.textContent = detailText;

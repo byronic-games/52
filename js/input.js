@@ -1293,6 +1293,10 @@ settingsResetDeckBtn?.addEventListener("pointerleave", cancelSettingsResetHold);
 
 document.getElementById("exit-btn")?.addEventListener("click", () => {
   setHeaderMenuOpen(false);
+  if (typeof window.appShellExitRun === "function") {
+    window.appShellExitRun();
+    return;
+  }
   window.skipAutoSnapshot = true;
   clearGameStateSnapshot();
   if (typeof window.appShellNavigate === "function") {

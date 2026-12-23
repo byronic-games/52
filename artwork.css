@@ -1,0 +1,36 @@
+/* No rule affects a fallback until its optional PNG has loaded successfully. */
+.artist-art-loaded {
+  background-image: var(--artist-art-image) !important;
+  background-size: 100% 100% !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+}
+.artist-art-loaded[data-artwork-mode="replace"] {
+  color: transparent !important;
+  text-shadow: none !important;
+  background-size: contain !important;
+}
+.artist-art-loaded[data-artwork-mode="replace"] > * {
+  visibility: hidden !important;
+}
+.rescue-glyph.artist-art-loaded::after { display: none; }
+.artwork-symbol {
+  display: inline-block;
+  min-width: 1em;
+  min-height: 1em;
+  line-height: inherit;
+}
+.joker-artwork {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.joker-artwork ~ * { position: relative; }
+.collection-discovery-art { display: none; }
+.collection-discovery-art.artist-art-loaded {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 4px auto;
+}

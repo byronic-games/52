@@ -1,0 +1,1573 @@
+{
+  "schema": 1,
+  "base": "images/artist/",
+  "format": "PNG",
+  "assets": [
+    {
+      "key": "cheats/above_9",
+      "filename": "images/artist/cheats/above_9.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/below_5",
+      "filename": "images/artist/cheats/below_5.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/mid_range",
+      "filename": "images/artist/cheats/mid_range.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/is_it_an_ace",
+      "filename": "images/artist/cheats/is_it_an_ace.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/is_it_a_king",
+      "filename": "images/artist/cheats/is_it_a_king.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/ace_ahead",
+      "filename": "images/artist/cheats/ace_ahead.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/king_ahead",
+      "filename": "images/artist/cheats/king_ahead.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/number_remaining",
+      "filename": "images/artist/cheats/number_remaining.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/next_two_total",
+      "filename": "images/artist/cheats/next_two_total.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/next_three_total",
+      "filename": "images/artist/cheats/next_three_total.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/total_above_12",
+      "filename": "images/artist/cheats/total_above_12.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/total_above_20",
+      "filename": "images/artist/cheats/total_above_20.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/total_under_10",
+      "filename": "images/artist/cheats/total_under_10.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/total_under_15",
+      "filename": "images/artist/cheats/total_under_15.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/prime_ahead",
+      "filename": "images/artist/cheats/prime_ahead.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/product_of_next_two",
+      "filename": "images/artist/cheats/product_of_next_two.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/top_half_bottom_half",
+      "filename": "images/artist/cheats/top_half_bottom_half.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/face_card_ahead",
+      "filename": "images/artist/cheats/face_card_ahead.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/what_is_it_not",
+      "filename": "images/artist/cheats/what_is_it_not.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/one_of_next_two_higher",
+      "filename": "images/artist/cheats/one_of_next_two_higher.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/one_of_next_two_lower",
+      "filename": "images/artist/cheats/one_of_next_two_lower.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/higher_of_next_two",
+      "filename": "images/artist/cheats/higher_of_next_two.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/lower_of_next_two",
+      "filename": "images/artist/cheats/lower_of_next_two.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/next_card_parity",
+      "filename": "images/artist/cheats/next_card_parity.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/power_parity",
+      "filename": "images/artist/cheats/power_parity.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/emergency_services",
+      "filename": "images/artist/cheats/emergency_services.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/chance_higher",
+      "filename": "images/artist/cheats/chance_higher.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/chance_lower",
+      "filename": "images/artist/cheats/chance_lower.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nudge_up",
+      "filename": "images/artist/cheats/nudge_up.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nudge_down",
+      "filename": "images/artist/cheats/nudge_down.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nudge_up_2",
+      "filename": "images/artist/cheats/nudge_up_2.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nudge_down_2",
+      "filename": "images/artist/cheats/nudge_down_2.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/next_card_nudge_up",
+      "filename": "images/artist/cheats/next_card_nudge_up.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/next_card_nudge_down",
+      "filename": "images/artist/cheats/next_card_nudge_down.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/need_the_nudge",
+      "filename": "images/artist/cheats/need_the_nudge.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nudge_nudge",
+      "filename": "images/artist/cheats/nudge_nudge.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/halve_it",
+      "filename": "images/artist/cheats/halve_it.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/double_trouble",
+      "filename": "images/artist/cheats/double_trouble.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/odd_one_out",
+      "filename": "images/artist/cheats/odd_one_out.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/lucky_7",
+      "filename": "images/artist/cheats/lucky_7.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/five_alive",
+      "filename": "images/artist/cheats/five_alive.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/six_seven",
+      "filename": "images/artist/cheats/six_seven.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/higher_higher_higher",
+      "filename": "images/artist/cheats/higher_higher_higher.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/psycho",
+      "filename": "images/artist/cheats/psycho.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/back_to_square_one",
+      "filename": "images/artist/cheats/back_to_square_one.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/flip_that_frown",
+      "filename": "images/artist/cheats/flip_that_frown.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/king_for_a_day",
+      "filename": "images/artist/cheats/king_for_a_day.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/reroll",
+      "filename": "images/artist/cheats/reroll.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nine_to_five",
+      "filename": "images/artist/cheats/nine_to_five.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/stitch_in_time_saves",
+      "filename": "images/artist/cheats/stitch_in_time_saves.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/catch_22",
+      "filename": "images/artist/cheats/catch_22.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/sixth_sense",
+      "filename": "images/artist/cheats/sixth_sense.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/twin_peek",
+      "filename": "images/artist/cheats/twin_peek.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/run_stopper",
+      "filename": "images/artist/cheats/run_stopper.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/bang_average",
+      "filename": "images/artist/cheats/bang_average.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/god_save_the_king",
+      "filename": "images/artist/cheats/god_save_the_king.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/jack_of_all_trades",
+      "filename": "images/artist/cheats/jack_of_all_trades.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/fortune_teller",
+      "filename": "images/artist/cheats/fortune_teller.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/lucky_dip",
+      "filename": "images/artist/cheats/lucky_dip.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/split_the_difference",
+      "filename": "images/artist/cheats/split_the_difference.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/false_shuffle",
+      "filename": "images/artist/cheats/false_shuffle.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/the_river",
+      "filename": "images/artist/cheats/the_river.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/ladies_night",
+      "filename": "images/artist/cheats/ladies_night.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/blackjack",
+      "filename": "images/artist/cheats/blackjack.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/roll_the_dice",
+      "filename": "images/artist/cheats/roll_the_dice.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/club_sandwich",
+      "filename": "images/artist/cheats/club_sandwich.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/diamond_geezer",
+      "filename": "images/artist/cheats/diamond_geezer.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/red_herring",
+      "filename": "images/artist/cheats/red_herring.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/grave_digger",
+      "filename": "images/artist/cheats/grave_digger.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/both_lower",
+      "filename": "images/artist/cheats/both_lower.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/both_higher",
+      "filename": "images/artist/cheats/both_higher.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/nine_dart_finish",
+      "filename": "images/artist/cheats/nine_dart_finish.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/local_high",
+      "filename": "images/artist/cheats/local_high.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/local_low",
+      "filename": "images/artist/cheats/local_low.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/find_the_lady",
+      "filename": "images/artist/cheats/find_the_lady.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/konami_code",
+      "filename": "images/artist/cheats/konami_code.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/save_scum",
+      "filename": "images/artist/cheats/save_scum.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/cryogen",
+      "filename": "images/artist/cheats/cryogen.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/equals_11",
+      "filename": "images/artist/cheats/equals_11.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/wl",
+      "filename": "images/artist/cheats/wl.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/you_can_cheat_a_cheater",
+      "filename": "images/artist/cheats/you_can_cheat_a_cheater.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/suits_you_sir",
+      "filename": "images/artist/cheats/suits_you_sir.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/new_suits",
+      "filename": "images/artist/cheats/new_suits.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/all_in",
+      "filename": "images/artist/cheats/all_in.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/lucky_13",
+      "filename": "images/artist/cheats/lucky_13.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/cursed_shield",
+      "filename": "images/artist/cheats/cursed_shield.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/one_life_left",
+      "filename": "images/artist/cheats/one_life_left.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/killer_queen",
+      "filename": "images/artist/cheats/killer_queen.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/higher_the_better",
+      "filename": "images/artist/cheats/higher_the_better.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/lower_the_better",
+      "filename": "images/artist/cheats/lower_the_better.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/suited_and_booted",
+      "filename": "images/artist/cheats/suited_and_booted.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/always_bet_on_the_black",
+      "filename": "images/artist/cheats/always_bet_on_the_black.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/red_dead_redemption",
+      "filename": "images/artist/cheats/red_dead_redemption.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/margin_of_error",
+      "filename": "images/artist/cheats/margin_of_error.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/corporate_icebreaker",
+      "filename": "images/artist/cheats/corporate_icebreaker.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/legends_ahead",
+      "filename": "images/artist/cheats/legends_ahead.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/royal_flush",
+      "filename": "images/artist/cheats/royal_flush.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/sell_your_soul",
+      "filename": "images/artist/cheats/sell_your_soul.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/coming_soon",
+      "filename": "images/artist/cheats/coming_soon.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/burn_the_next_one",
+      "filename": "images/artist/cheats/burn_the_next_one.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/assemble",
+      "filename": "images/artist/cheats/assemble.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/enchant",
+      "filename": "images/artist/cheats/enchant.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/number_of_the_beast",
+      "filename": "images/artist/cheats/number_of_the_beast.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/jackpot",
+      "filename": "images/artist/cheats/jackpot.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/emergency_cord",
+      "filename": "images/artist/cheats/emergency_cord.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/twos_company",
+      "filename": "images/artist/cheats/twos_company.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/refund",
+      "filename": "images/artist/cheats/refund.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/tear_corner",
+      "filename": "images/artist/cheats/tear_corner.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/banish_it",
+      "filename": "images/artist/cheats/banish_it.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/swap",
+      "filename": "images/artist/cheats/swap.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "cheats/green_energy_boost",
+      "filename": "images/artist/cheats/green_energy_boost.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/balanced_nudges",
+      "filename": "images/artist/powers/balanced_nudges.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/updraft",
+      "filename": "images/artist/powers/updraft.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/downforce",
+      "filename": "images/artist/powers/downforce.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/double_bubble",
+      "filename": "images/artist/powers/double_bubble.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/erratic",
+      "filename": "images/artist/powers/erratic.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/double_your_luck",
+      "filename": "images/artist/powers/double_your_luck.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/quick_fingers",
+      "filename": "images/artist/powers/quick_fingers.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/insurance",
+      "filename": "images/artist/powers/insurance.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/lucky_charm",
+      "filename": "images/artist/powers/lucky_charm.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/swap_stack",
+      "filename": "images/artist/powers/swap_stack.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/aces_wild",
+      "filename": "images/artist/powers/aces_wild.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/lucky_opening",
+      "filename": "images/artist/powers/lucky_opening.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/tears_before_playtime",
+      "filename": "images/artist/powers/tears_before_playtime.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/cheaters_prosper",
+      "filename": "images/artist/powers/cheaters_prosper.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/diamonds_are_forever",
+      "filename": "images/artist/powers/diamonds_are_forever.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/all_you_need_is_love",
+      "filename": "images/artist/powers/all_you_need_is_love.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/dig_down",
+      "filename": "images/artist/powers/dig_down.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/club_in_baby",
+      "filename": "images/artist/powers/club_in_baby.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/brucie_bonus",
+      "filename": "images/artist/powers/brucie_bonus.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/bingo",
+      "filename": "images/artist/powers/bingo.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "powers/locky_7s",
+      "filename": "images/artist/powers/locky_7s.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_tearless",
+      "filename": "images/artist/jokers/yellow_joker_tearless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_tearless",
+      "filename": "images/artist/joker-symbols/yellow_joker_tearless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_nudgeless",
+      "filename": "images/artist/jokers/yellow_joker_nudgeless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_nudgeless",
+      "filename": "images/artist/joker-symbols/yellow_joker_nudgeless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_cheatless",
+      "filename": "images/artist/jokers/yellow_joker_cheatless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_cheatless",
+      "filename": "images/artist/joker-symbols/yellow_joker_cheatless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_powerless",
+      "filename": "images/artist/jokers/yellow_joker_powerless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_powerless",
+      "filename": "images/artist/joker-symbols/yellow_joker_powerless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_timeless",
+      "filename": "images/artist/jokers/yellow_joker_timeless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_timeless",
+      "filename": "images/artist/joker-symbols/yellow_joker_timeless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_rong",
+      "filename": "images/artist/jokers/yellow_joker_rong.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_rong",
+      "filename": "images/artist/joker-symbols/yellow_joker_rong.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "jokers/yellow_joker_gridless",
+      "filename": "images/artist/jokers/yellow_joker_gridless.png",
+      "mode": "skin",
+      "selector": ""
+    },
+    {
+      "key": "joker-symbols/yellow_joker_gridless",
+      "filename": "images/artist/joker-symbols/yellow_joker_gridless.png",
+      "mode": "replace",
+      "selector": ""
+    },
+    {
+      "key": "skins/cheat-coin-common",
+      "filename": "images/artist/skins/cheat-coin-common.png",
+      "mode": "skin",
+      "selector": ".cheat-button.common:not(.nudge-cheat-button)"
+    },
+    {
+      "key": "skins/power-shield-common",
+      "filename": "images/artist/skins/power-shield-common.png",
+      "mode": "replace",
+      "selector": ".power-shield-svg, .top-power-shield-svg"
+    },
+    {
+      "key": "skins/cheat-coin-uncommon",
+      "filename": "images/artist/skins/cheat-coin-uncommon.png",
+      "mode": "skin",
+      "selector": ".cheat-button.uncommon:not(.nudge-cheat-button)"
+    },
+    {
+      "key": "skins/power-shield-uncommon",
+      "filename": "images/artist/skins/power-shield-uncommon.png",
+      "mode": "replace",
+      "selector": ".uncommon > .power-shield-svg, .uncommon > .top-power-shield-svg"
+    },
+    {
+      "key": "skins/cheat-coin-rare",
+      "filename": "images/artist/skins/cheat-coin-rare.png",
+      "mode": "skin",
+      "selector": ".cheat-button.rare:not(.nudge-cheat-button)"
+    },
+    {
+      "key": "skins/power-shield-rare",
+      "filename": "images/artist/skins/power-shield-rare.png",
+      "mode": "replace",
+      "selector": ".rare > .power-shield-svg, .rare > .top-power-shield-svg"
+    },
+    {
+      "key": "skins/cheat-coin-legendary",
+      "filename": "images/artist/skins/cheat-coin-legendary.png",
+      "mode": "skin",
+      "selector": ".cheat-button.legendary:not(.nudge-cheat-button)"
+    },
+    {
+      "key": "skins/power-shield-legendary",
+      "filename": "images/artist/skins/power-shield-legendary.png",
+      "mode": "replace",
+      "selector": ".legendary > .power-shield-svg, .legendary > .top-power-shield-svg"
+    },
+    {
+      "key": "ui/home",
+      "filename": "images/artist/ui/home.png",
+      "mode": "replace",
+      "selector": "#top-home-btn .home-glyph"
+    },
+    {
+      "key": "ui/shop",
+      "filename": "images/artist/ui/shop.png",
+      "mode": "replace",
+      "selector": "#top-shop-btn .sf-icon"
+    },
+    {
+      "key": "ui/profile",
+      "filename": "images/artist/ui/profile.png",
+      "mode": "replace",
+      "selector": "#top-profile-btn .sf-icon"
+    },
+    {
+      "key": "ui/menu",
+      "filename": "images/artist/ui/menu.png",
+      "mode": "replace",
+      "selector": ".hamburger-glyph"
+    },
+    {
+      "key": "ui/unknown",
+      "filename": "images/artist/ui/unknown.png",
+      "mode": "replace",
+      "selector": ".setup-card.locked .setup-card-mark"
+    },
+    {
+      "key": "ui/home-play",
+      "filename": "images/artist/ui/home-play.png",
+      "mode": "replace",
+      "selector": "#home-play-btn .tile-symbol"
+    },
+    {
+      "key": "ui/home-daily",
+      "filename": "images/artist/ui/home-daily.png",
+      "mode": "replace",
+      "selector": "#home-daily-btn .tile-symbol"
+    },
+    {
+      "key": "ui/home-collection",
+      "filename": "images/artist/ui/home-collection.png",
+      "mode": "replace",
+      "selector": "#home-collection-btn .tile-symbol"
+    },
+    {
+      "key": "ui/nudge-up",
+      "filename": "images/artist/ui/nudge-up.png",
+      "mode": "replace",
+      "selector": "#nudge-up-btn .nudge-symbol"
+    },
+    {
+      "key": "ui/nudge-down",
+      "filename": "images/artist/ui/nudge-down.png",
+      "mode": "replace",
+      "selector": "#nudge-down-btn .nudge-symbol"
+    },
+    {
+      "key": "ui/close",
+      "filename": "images/artist/ui/close.png",
+      "mode": "replace",
+      "selector": ".help-close-icon, .shell-modal-close"
+    },
+    {
+      "key": "ui/blank-card",
+      "filename": "images/artist/ui/blank-card.png",
+      "mode": "replace",
+      "selector": ".blank-space-icon"
+    },
+    {
+      "key": "ui/shield-badge",
+      "filename": "images/artist/ui/shield-badge.png",
+      "mode": "replace",
+      "selector": ".card-shield-badge"
+    },
+    {
+      "key": "ui/life-badge",
+      "filename": "images/artist/ui/life-badge.png",
+      "mode": "replace",
+      "selector": ".card-life-badge > span:first-child"
+    },
+    {
+      "key": "ui/insurance-badge",
+      "filename": "images/artist/ui/insurance-badge.png",
+      "mode": "replace",
+      "selector": ".card-insurance-badge > span:first-child"
+    },
+    {
+      "key": "ui/rescue-shield",
+      "filename": "images/artist/ui/rescue-shield.png",
+      "mode": "replace",
+      "selector": ".rescue-shield .rescue-glyph, .rescue-token.rescue-shield"
+    },
+    {
+      "key": "ui/rescue-queen",
+      "filename": "images/artist/ui/rescue-queen.png",
+      "mode": "replace",
+      "selector": ".rescue-queen .rescue-glyph, .rescue-token.rescue-queen"
+    },
+    {
+      "key": "ui/rescue-magic",
+      "filename": "images/artist/ui/rescue-magic.png",
+      "mode": "replace",
+      "selector": ".rescue-magic .rescue-glyph, .rescue-token.rescue-magic"
+    },
+    {
+      "key": "ui/previous",
+      "filename": "images/artist/ui/previous.png",
+      "mode": "replace",
+      "selector": ".pager-row > .pager-btn:first-child, #daily-month-prev, #daily-nav-prev"
+    },
+    {
+      "key": "ui/next",
+      "filename": "images/artist/ui/next.png",
+      "mode": "replace",
+      "selector": ".pager-row > .pager-btn:last-child, #daily-month-next, #daily-nav-next"
+    },
+    {
+      "key": "ui/crown-blue",
+      "filename": "images/artist/ui/crown-blue.png",
+      "mode": "replace",
+      "selector": ".crown-blue"
+    },
+    {
+      "key": "ui/crown-green",
+      "filename": "images/artist/ui/crown-green.png",
+      "mode": "replace",
+      "selector": ".crown-green"
+    },
+    {
+      "key": "ui/crown-orange",
+      "filename": "images/artist/ui/crown-orange.png",
+      "mode": "replace",
+      "selector": ".crown-orange"
+    },
+    {
+      "key": "ui/crown-gold",
+      "filename": "images/artist/ui/crown-gold.png",
+      "mode": "replace",
+      "selector": ".crown-gold"
+    },
+    {
+      "key": "effects/grid-suit-spades",
+      "filename": "images/artist/effects/grid-suit-spades.png",
+      "mode": "replace",
+      "selector": ".grid-suit-trail[data-suit=\"â™ \"]"
+    },
+    {
+      "key": "effects/grid-suit-hearts",
+      "filename": "images/artist/effects/grid-suit-hearts.png",
+      "mode": "replace",
+      "selector": ".grid-suit-trail[data-suit=\"â™¥\"]"
+    },
+    {
+      "key": "effects/grid-suit-diamonds",
+      "filename": "images/artist/effects/grid-suit-diamonds.png",
+      "mode": "replace",
+      "selector": ".grid-suit-trail[data-suit=\"â™¦\"]"
+    },
+    {
+      "key": "effects/grid-suit-clubs",
+      "filename": "images/artist/effects/grid-suit-clubs.png",
+      "mode": "replace",
+      "selector": ".grid-suit-trail[data-suit=\"â™£\"]"
+    },
+    {
+      "key": "skins/higher",
+      "filename": "images/artist/skins/higher.png",
+      "mode": "skin",
+      "selector": "#higher-btn"
+    },
+    {
+      "key": "skins/lower",
+      "filename": "images/artist/skins/lower.png",
+      "mode": "skin",
+      "selector": "#lower-btn"
+    },
+    {
+      "key": "skins/nudge",
+      "filename": "images/artist/skins/nudge.png",
+      "mode": "skin",
+      "selector": ".nudge-cheat-button"
+    },
+    {
+      "key": "skins/log",
+      "filename": "images/artist/skins/log.png",
+      "mode": "skin",
+      "selector": ".run-log-button"
+    },
+    {
+      "key": "skins/primary",
+      "filename": "images/artist/skins/primary.png",
+      "mode": "skin",
+      "selector": ".primary-btn"
+    },
+    {
+      "key": "skins/secondary",
+      "filename": "images/artist/skins/secondary.png",
+      "mode": "skin",
+      "selector": ".secondary-btn"
+    },
+    {
+      "key": "skins/energy",
+      "filename": "images/artist/skins/energy.png",
+      "mode": "skin",
+      "selector": ".run-energy-chip"
+    },
+    {
+      "key": "skins/empty-coin",
+      "filename": "images/artist/skins/empty-coin.png",
+      "mode": "skin",
+      "selector": ".cheat-slot"
+    },
+    {
+      "key": "skins/home-tile",
+      "filename": "images/artist/skins/home-tile.png",
+      "mode": "skin",
+      "selector": ".tile-btn"
+    },
+    {
+      "key": "skins/collection-tile",
+      "filename": "images/artist/skins/collection-tile.png",
+      "mode": "skin",
+      "selector": ".item-tile"
+    },
+    {
+      "key": "skins/modal",
+      "filename": "images/artist/skins/modal.png",
+      "mode": "skin",
+      "selector": ".help-dialog, .shell-modal-panel"
+    },
+    {
+      "key": "skins/profile-stamp",
+      "filename": "images/artist/skins/profile-stamp.png",
+      "mode": "skin",
+      "selector": ".profile-stamp"
+    },
+    {
+      "key": "setup/deck-blue",
+      "filename": "images/artist/setup/deck-blue.png",
+      "mode": "skin",
+      "selector": ".setup-deck-card[data-deck=\"blue\"]"
+    },
+    {
+      "key": "setup/deck-green",
+      "filename": "images/artist/setup/deck-green.png",
+      "mode": "skin",
+      "selector": ".setup-deck-card[data-deck=\"green\"]"
+    },
+    {
+      "key": "setup/deck-yellow",
+      "filename": "images/artist/setup/deck-yellow.png",
+      "mode": "skin",
+      "selector": ".setup-deck-card[data-deck=\"yellow\"]"
+    },
+    {
+      "key": "setup/deck-orange",
+      "filename": "images/artist/setup/deck-orange.png",
+      "mode": "skin",
+      "selector": ".setup-deck-card[data-deck=\"orange\"]"
+    },
+    {
+      "key": "setup/deck-black",
+      "filename": "images/artist/setup/deck-black.png",
+      "mode": "skin",
+      "selector": ".setup-deck-card[data-deck=\"black\"]"
+    },
+    {
+      "key": "card-backs/midnight_stars",
+      "filename": "images/artist/card-backs/midnight_stars.png",
+      "mode": "skin",
+      "selector": ".card-back-cosmetic-midnight-stars"
+    },
+    {
+      "key": "card-backs/neon_table",
+      "filename": "images/artist/card-backs/neon_table.png",
+      "mode": "skin",
+      "selector": ".card-back-cosmetic-neon-table"
+    },
+    {
+      "key": "card-backs/royal_felt",
+      "filename": "images/artist/card-backs/royal_felt.png",
+      "mode": "skin",
+      "selector": ".card-back-cosmetic-royal-felt"
+    },
+    {
+      "key": "backgrounds/table",
+      "filename": "images/artist/backgrounds/table.png",
+      "mode": "skin",
+      "selector": ".app-shell, body:not(.black-deck-active) #game"
+    },
+    {
+      "key": "backgrounds/black-table",
+      "filename": "images/artist/backgrounds/black-table.png",
+      "mode": "skin",
+      "selector": "body.black-deck-active #game"
+    },
+    {
+      "key": "mini-cards/spades_ace",
+      "filename": "images/artist/mini-cards/spades_ace.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_A\"], .profile-card-state-cell[data-card-id=\"spades_A\"]"
+    },
+    {
+      "key": "mini-cards/spades_02",
+      "filename": "images/artist/mini-cards/spades_02.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_2\"], .profile-card-state-cell[data-card-id=\"spades_2\"]"
+    },
+    {
+      "key": "mini-cards/spades_03",
+      "filename": "images/artist/mini-cards/spades_03.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_3\"], .profile-card-state-cell[data-card-id=\"spades_3\"]"
+    },
+    {
+      "key": "mini-cards/spades_04",
+      "filename": "images/artist/mini-cards/spades_04.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_4\"], .profile-card-state-cell[data-card-id=\"spades_4\"]"
+    },
+    {
+      "key": "mini-cards/spades_05",
+      "filename": "images/artist/mini-cards/spades_05.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_5\"], .profile-card-state-cell[data-card-id=\"spades_5\"]"
+    },
+    {
+      "key": "mini-cards/spades_06",
+      "filename": "images/artist/mini-cards/spades_06.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_6\"], .profile-card-state-cell[data-card-id=\"spades_6\"]"
+    },
+    {
+      "key": "mini-cards/spades_07",
+      "filename": "images/artist/mini-cards/spades_07.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_7\"], .profile-card-state-cell[data-card-id=\"spades_7\"]"
+    },
+    {
+      "key": "mini-cards/spades_08",
+      "filename": "images/artist/mini-cards/spades_08.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_8\"], .profile-card-state-cell[data-card-id=\"spades_8\"]"
+    },
+    {
+      "key": "mini-cards/spades_09",
+      "filename": "images/artist/mini-cards/spades_09.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_9\"], .profile-card-state-cell[data-card-id=\"spades_9\"]"
+    },
+    {
+      "key": "mini-cards/spades_10",
+      "filename": "images/artist/mini-cards/spades_10.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_10\"], .profile-card-state-cell[data-card-id=\"spades_10\"]"
+    },
+    {
+      "key": "mini-cards/spades_jack",
+      "filename": "images/artist/mini-cards/spades_jack.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_J\"], .profile-card-state-cell[data-card-id=\"spades_J\"]"
+    },
+    {
+      "key": "mini-cards/spades_queen",
+      "filename": "images/artist/mini-cards/spades_queen.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_Q\"], .profile-card-state-cell[data-card-id=\"spades_Q\"]"
+    },
+    {
+      "key": "mini-cards/spades_king",
+      "filename": "images/artist/mini-cards/spades_king.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"spades_K\"], .profile-card-state-cell[data-card-id=\"spades_K\"]"
+    },
+    {
+      "key": "mini-cards/hearts_ace",
+      "filename": "images/artist/mini-cards/hearts_ace.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_A\"], .profile-card-state-cell[data-card-id=\"hearts_A\"]"
+    },
+    {
+      "key": "mini-cards/hearts_02",
+      "filename": "images/artist/mini-cards/hearts_02.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_2\"], .profile-card-state-cell[data-card-id=\"hearts_2\"]"
+    },
+    {
+      "key": "mini-cards/hearts_03",
+      "filename": "images/artist/mini-cards/hearts_03.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_3\"], .profile-card-state-cell[data-card-id=\"hearts_3\"]"
+    },
+    {
+      "key": "mini-cards/hearts_04",
+      "filename": "images/artist/mini-cards/hearts_04.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_4\"], .profile-card-state-cell[data-card-id=\"hearts_4\"]"
+    },
+    {
+      "key": "mini-cards/hearts_05",
+      "filename": "images/artist/mini-cards/hearts_05.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_5\"], .profile-card-state-cell[data-card-id=\"hearts_5\"]"
+    },
+    {
+      "key": "mini-cards/hearts_06",
+      "filename": "images/artist/mini-cards/hearts_06.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_6\"], .profile-card-state-cell[data-card-id=\"hearts_6\"]"
+    },
+    {
+      "key": "mini-cards/hearts_07",
+      "filename": "images/artist/mini-cards/hearts_07.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_7\"], .profile-card-state-cell[data-card-id=\"hearts_7\"]"
+    },
+    {
+      "key": "mini-cards/hearts_08",
+      "filename": "images/artist/mini-cards/hearts_08.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_8\"], .profile-card-state-cell[data-card-id=\"hearts_8\"]"
+    },
+    {
+      "key": "mini-cards/hearts_09",
+      "filename": "images/artist/mini-cards/hearts_09.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_9\"], .profile-card-state-cell[data-card-id=\"hearts_9\"]"
+    },
+    {
+      "key": "mini-cards/hearts_10",
+      "filename": "images/artist/mini-cards/hearts_10.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_10\"], .profile-card-state-cell[data-card-id=\"hearts_10\"]"
+    },
+    {
+      "key": "mini-cards/hearts_jack",
+      "filename": "images/artist/mini-cards/hearts_jack.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_J\"], .profile-card-state-cell[data-card-id=\"hearts_J\"]"
+    },
+    {
+      "key": "mini-cards/hearts_queen",
+      "filename": "images/artist/mini-cards/hearts_queen.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_Q\"], .profile-card-state-cell[data-card-id=\"hearts_Q\"]"
+    },
+    {
+      "key": "mini-cards/hearts_king",
+      "filename": "images/artist/mini-cards/hearts_king.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"hearts_K\"], .profile-card-state-cell[data-card-id=\"hearts_K\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_ace",
+      "filename": "images/artist/mini-cards/diamonds_ace.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_A\"], .profile-card-state-cell[data-card-id=\"diamonds_A\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_02",
+      "filename": "images/artist/mini-cards/diamonds_02.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_2\"], .profile-card-state-cell[data-card-id=\"diamonds_2\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_03",
+      "filename": "images/artist/mini-cards/diamonds_03.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_3\"], .profile-card-state-cell[data-card-id=\"diamonds_3\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_04",
+      "filename": "images/artist/mini-cards/diamonds_04.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_4\"], .profile-card-state-cell[data-card-id=\"diamonds_4\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_05",
+      "filename": "images/artist/mini-cards/diamonds_05.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_5\"], .profile-card-state-cell[data-card-id=\"diamonds_5\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_06",
+      "filename": "images/artist/mini-cards/diamonds_06.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_6\"], .profile-card-state-cell[data-card-id=\"diamonds_6\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_07",
+      "filename": "images/artist/mini-cards/diamonds_07.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_7\"], .profile-card-state-cell[data-card-id=\"diamonds_7\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_08",
+      "filename": "images/artist/mini-cards/diamonds_08.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_8\"], .profile-card-state-cell[data-card-id=\"diamonds_8\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_09",
+      "filename": "images/artist/mini-cards/diamonds_09.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_9\"], .profile-card-state-cell[data-card-id=\"diamonds_9\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_10",
+      "filename": "images/artist/mini-cards/diamonds_10.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_10\"], .profile-card-state-cell[data-card-id=\"diamonds_10\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_jack",
+      "filename": "images/artist/mini-cards/diamonds_jack.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_J\"], .profile-card-state-cell[data-card-id=\"diamonds_J\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_queen",
+      "filename": "images/artist/mini-cards/diamonds_queen.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_Q\"], .profile-card-state-cell[data-card-id=\"diamonds_Q\"]"
+    },
+    {
+      "key": "mini-cards/diamonds_king",
+      "filename": "images/artist/mini-cards/diamonds_king.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"diamonds_K\"], .profile-card-state-cell[data-card-id=\"diamonds_K\"]"
+    },
+    {
+      "key": "mini-cards/clubs_ace",
+      "filename": "images/artist/mini-cards/clubs_ace.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_A\"], .profile-card-state-cell[data-card-id=\"clubs_A\"]"
+    },
+    {
+      "key": "mini-cards/clubs_02",
+      "filename": "images/artist/mini-cards/clubs_02.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_2\"], .profile-card-state-cell[data-card-id=\"clubs_2\"]"
+    },
+    {
+      "key": "mini-cards/clubs_03",
+      "filename": "images/artist/mini-cards/clubs_03.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_3\"], .profile-card-state-cell[data-card-id=\"clubs_3\"]"
+    },
+    {
+      "key": "mini-cards/clubs_04",
+      "filename": "images/artist/mini-cards/clubs_04.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_4\"], .profile-card-state-cell[data-card-id=\"clubs_4\"]"
+    },
+    {
+      "key": "mini-cards/clubs_05",
+      "filename": "images/artist/mini-cards/clubs_05.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_5\"], .profile-card-state-cell[data-card-id=\"clubs_5\"]"
+    },
+    {
+      "key": "mini-cards/clubs_06",
+      "filename": "images/artist/mini-cards/clubs_06.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_6\"], .profile-card-state-cell[data-card-id=\"clubs_6\"]"
+    },
+    {
+      "key": "mini-cards/clubs_07",
+      "filename": "images/artist/mini-cards/clubs_07.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_7\"], .profile-card-state-cell[data-card-id=\"clubs_7\"]"
+    },
+    {
+      "key": "mini-cards/clubs_08",
+      "filename": "images/artist/mini-cards/clubs_08.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_8\"], .profile-card-state-cell[data-card-id=\"clubs_8\"]"
+    },
+    {
+      "key": "mini-cards/clubs_09",
+      "filename": "images/artist/mini-cards/clubs_09.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_9\"], .profile-card-state-cell[data-card-id=\"clubs_9\"]"
+    },
+    {
+      "key": "mini-cards/clubs_10",
+      "filename": "images/artist/mini-cards/clubs_10.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_10\"], .profile-card-state-cell[data-card-id=\"clubs_10\"]"
+    },
+    {
+      "key": "mini-cards/clubs_jack",
+      "filename": "images/artist/mini-cards/clubs_jack.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_J\"], .profile-card-state-cell[data-card-id=\"clubs_J\"]"
+    },
+    {
+      "key": "mini-cards/clubs_queen",
+      "filename": "images/artist/mini-cards/clubs_queen.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_Q\"], .profile-card-state-cell[data-card-id=\"clubs_Q\"]"
+    },
+    {
+      "key": "mini-cards/clubs_king",
+      "filename": "images/artist/mini-cards/clubs_king.png",
+      "mode": "replace",
+      "selector": ".deck-state-card[data-card-id=\"clubs_K\"], .profile-card-state-cell[data-card-id=\"clubs_K\"]"
+    },
+    {
+      "key": "effects/confetti",
+      "filename": "images/artist/effects/confetti.png",
+      "mode": "skin",
+      "selector": ".confetti-piece"
+    },
+    {
+      "key": "effects/sparkle",
+      "filename": "images/artist/effects/sparkle.png",
+      "mode": "replace",
+      "selector": ".card-enchant-sparkles > span"
+    },
+    {
+      "key": "effects/tear-face",
+      "filename": "images/artist/effects/tear-face.png",
+      "mode": "skin",
+      "selector": ".tear-mark-face"
+    },
+    {
+      "key": "effects/tear-back",
+      "filename": "images/artist/effects/tear-back.png",
+      "mode": "skin",
+      "selector": ".tear-mark-back, .tear-mark"
+    },
+    {
+      "key": "cheats/fuzzy_logic",
+      "filename": "images/artist/cheats/fuzzy_logic.png",
+      "mode": "replace",
+      "selector": ""
+    }
+  ]
+}

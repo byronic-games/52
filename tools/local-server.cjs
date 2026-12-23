@@ -16,6 +16,8 @@ const types = {
   '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
   '.woff': 'font/woff', '.ttf': 'font/ttf', '.mp3': 'audio/mpeg',
   '.wav': 'audio/wav', '.ogg': 'audio/ogg',
+  '.csv': 'text/csv; charset=utf-8', '.md': 'text/plain; charset=utf-8',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.zip': 'application/zip',
 };
 
 function openBrowser() {

@@ -1,6 +1,6 @@
-const CACHE_VERSION = "20261020b";
+const CACHE_VERSION = "20261021c";
 const CACHE_NAME = `byronic-52-${CACHE_VERSION}`;
-const GAME_ASSET_VERSION = "20261020b";
+const GAME_ASSET_VERSION = "20261021c";
 
 const CARD_SUITS = ["clubs", "diamonds", "hearts", "spades"];
 const CARD_RANKS = ["ace", "02", "03", "04", "05", "06", "07", "08", "09", "10", "jack", "queen", "king"];
@@ -24,6 +24,7 @@ const APP_SHELL = [
   "./",
   "./index.html",
   "./game.html",
+  "./repair.html",
   "./shop.html",
   "./shop-index.html",
   "./text-index.html",
@@ -34,6 +35,9 @@ const APP_SHELL = [
   "./cheat-index.html",
   "./manifest.webmanifest",
   "./icon.svg",
+  `./artwork.css?v=${GAME_ASSET_VERSION}`,
+  `./js/artwork.js?v=${GAME_ASSET_VERSION}`,
+  `./artwork/asset-manifest.json?v=${GAME_ASSET_VERSION}`,
   "./images/52logo.png",
   "./images/card_backs/rocco_birthday.png",
   "./images/icons/apple-touch-icon.png",
@@ -83,6 +87,7 @@ const APP_SHELL = [
   `./js/leaderboard.js?v=${GAME_ASSET_VERSION}`,
   `./js/cheat-index.js?v=${GAME_ASSET_VERSION}`,
   `./js/pwa-update.js?v=${GAME_ASSET_VERSION}`,
+  `./js/load-recovery.js?v=${GAME_ASSET_VERSION}`,
   ...CARD_FACE_ASSETS,
   ...PIXEL_CARD_FACE_ASSETS,
   ...CARD_BACK_ASSETS,
@@ -90,7 +95,14 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)),
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const required = APP_SHELL.filter(url => !/\.(png|svg)$/.test(url));
+      const images = APP_SHELL.filter(url => /\.(png|svg)$/.test(url));
+      // Bypass the HTTP cache too: the previous host policy marked scripts immutable.
+      await cache.addAll(required.map(url => new Request(url, { cache: "reload" })));
+      // A missing optional image must not prevent a corrective update installing.
+      await Promise.allSettled(images.map(url => cache.add(new Request(url, { cache: "reload" }))));
+    }),
   );
 });
 
@@ -106,32 +118,57 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+async function cachedAppResponse(request, { navigate = false } = {}) {
+  const cache = await caches.open(CACHE_NAME);
+  const exact = await cache.match(request);
+  if (exact) return exact;
+  // Only this release's cache is eligible, even for older query-string aliases.
+  const alias = await cache.match(request, { ignoreSearch: true });
+  if (alias) return alias;
+  if (navigate) return cache.match(new URL("./index.html", self.location.href).href);
+  return undefined;
+}
+
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   const requestUrl = new URL(event.request.url);
   if (requestUrl.origin !== self.location.origin) return;
 
-  if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+  if (requestUrl.pathname.endsWith("/repair.html") && requestUrl.searchParams.has("connection-check")) {
+    event.respondWith(fetch(event.request, { cache: "no-store" }));
+    return;
+  }
+
+  const navigate = event.request.mode === "navigate";
+  const code = /\.(?:html?|js|css|json|csv|webmanifest)$/.test(requestUrl.pathname);
+  const bypass = event.request.cache === "reload" || event.request.cache === "no-store";
+  if (navigate || code || bypass) {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(event.request, { cache: "no-store" });
+        if (response.ok && response.type === "basic") {
+          const copy = response.clone();
+          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {}));
           return response;
-        })
-        .catch(() => caches.match(event.request, { ignoreSearch: true }) || caches.match("./index.html")),
-    );
+        }
+        return (await cachedAppResponse(event.request, { navigate })) || response;
+      } catch {
+        // Await the first lookup before testing it: a Promise is always truthy.
+        return (await cachedAppResponse(event.request, { navigate })) || Response.error();
+      }
+    })());
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.open(CACHE_NAME).then(async (cache) => {
+      const cachedResponse = await cache.match(event.request);
       if (cachedResponse) return cachedResponse;
       return fetch(event.request).then((response) => {
         if (!response || response.status !== 200 || response.type !== "basic") return response;
         const responseClone = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+        event.waitUntil(cache.put(event.request, responseClone).catch(() => {}));
         return response;
       });
     }),

@@ -244,6 +244,7 @@ function playRevealGridAccent(pending) {
   const left = from.left + from.width / 2 - size / 2;
   const top = from.top + from.height / 2 - size / 2;
   const token = createGameplayAccent(`grid-suit-trail ${isRed(pending.revealCard) ? "red" : "black"}`, { left, top, width: size, height: size }, pending.revealCard.suit);
+  token.dataset.suit = pending.revealCard.suit;
   const dx = to.left + to.width / 2 - size / 2 - left;
   const dy = to.top + to.height / 2 - size / 2 - top;
   animateGameplayAccent(token, [
@@ -1796,7 +1797,7 @@ function buildHeaderPowerStackMarkup(powerIds) {
         return `
           <span class="header-power-stack-item ${power?.rarity || "common"}" style="--power-offset: ${offset}px; --power-scale: ${scale}; z-index: ${index + 1};">
             ${POWER_SHIELD_SVG}
-            <span class="header-power-stack-glyph">${getPowerIcon(powerId)}</span>
+            <span class="header-power-stack-glyph" data-artwork="powers/${powerId}">${getPowerIcon(powerId)}</span>
           </span>
         `;
       }).join("")}
@@ -1864,7 +1865,10 @@ function renderHeaderStatus() {
 }
 
 function getCheatDescription(cheat) {
-  return CHEAT_DESCRIPTIONS?.[cheat.name] || getText("game.noDescription");
+  // Saved/held items can contain older names or descriptions. Resolve current copy by stable ID.
+  const current = CHEATS.find(entry => entry.id === cheat?.id);
+  return window.CHEAT_BALANCE_OVERRIDES?.[cheat?.id]?.description || current?.description ||
+    CHEAT_DESCRIPTIONS?.[current?.name || cheat?.name] || cheat?.description || getText("game.noDescription");
 }
 
 function showTooltip(titleText, bodyText, el) {
@@ -1989,6 +1993,7 @@ function getActiveEffectsTooltipPayload() {
   if (state.fiveAliveArmed) waiting.push("Five Alive: 5 locked, next wrong guess survives.");
   if (state.marginForErrorArmed) waiting.push("Margin For Error: wrong by 2 or less survives.");
   if (state.hotOrColdArmed) waiting.push("Margin Of Error: wrong by 3 or less survives.");
+  if (state.fuzzyLogicActive) waiting.push("Fuzzy Logic: wrong by exactly 1 survives for the rest of this run.");
   if (state.stitchInTimeArmed) waiting.push("A Stitch In Time: next wrong guess survives.");
   if (state.sellYourSoulArmed) waiting.push("Sell Your Soul: wrong survives; safe guess loses held Cheats and Nudges.");
   if (state.godSaveKingArmed) waiting.push("God Save The King: King reveal saves a wrong guess.");
@@ -2214,6 +2219,7 @@ const CHEAT_ICON_BY_NAME = Object.freeze({
   "Always Bet On The Black": "♠♣",
   "Red? Dead? Redemption": "♥♦",
   "Margin Of Error": "±3",
+  "Fuzzy Logic": "±1",
   "Corporate Icebreaker": "💬",
   "Legends Ahead": "LA",
   "Emergency Cord": "EC",
@@ -2369,7 +2375,7 @@ function renderCheatGuide() {
 
     const desc = document.createElement("div");
     desc.className = "cheat-guide-desc";
-    desc.innerText = CHEAT_DESCRIPTIONS[cheat.name] || getText("game.noDescription");
+    desc.innerText = getCheatDescription(cheat);
 
     item.appendChild(name);
     item.appendChild(desc);
@@ -2399,6 +2405,7 @@ function renderActivePowers() {
 function renderCardFaceMarkup(card, displayValue, isTemporarilyModified, includeTornCorner, options = {}) {
   if (isJokerCard(card)) {
     return `
+      <div class="joker-artwork" data-artwork="jokers/${sanitizeRevealEffectId(card.jokerId || card.id)}"></div>
       <div class="joker-card-name">${escapeHtml(getJokerName(card))}</div>
       <div class="joker-card-copy">${escapeHtml(card.description || "Yellow hazard")}</div>
     `;
@@ -3036,9 +3043,10 @@ function renderHandCard() {
   handEl.className = isRed(state.handCard) ? "red" : "black";
 }
 
-function buildCheatButtonMarkup(title, iconGlyph, count = 0, countLabel = "") {
+function buildCheatButtonMarkup(title, iconGlyph, count = 0, countLabel = "", artworkId = "") {
+  const cheatId = artworkId || CHEATS.find(cheat => cheat.name === title)?.id;
   return `
-    <div class="cheat-icon">${iconGlyph}</div>
+    <div class="cheat-icon" ${cheatId ? `data-artwork="cheats/${cheatId}"` : ""}>${iconGlyph}</div>
     <div class="cheat-name">${title}</div>
     <div class="cheat-count-label" ${countLabel ? "" : "hidden"}>${countLabel}</div>
     <div class="cheat-stack-count" ${count > 1 && !countLabel ? "" : "hidden"}>x${count}</div>
@@ -3102,7 +3110,7 @@ function buildPowerChoiceShieldMarkup(power) {
       <div class="choice-rarity">${getPowerRarityLabel(power)}</div>
     </div>
     <div class="choice-bottom">
-      <div class="choice-icon">${getPowerIcon(power.id)}</div>
+      <div class="choice-icon" data-artwork="powers/${power.id}">${getPowerIcon(power.id)}</div>
     </div>
   `;
 }
@@ -3400,7 +3408,7 @@ function playPendingPowerChoiceAnimation() {
   flyoutEl.className = `power-choice-flyout power-shield-flight ${rarity}`;
   flyoutEl.innerHTML = `
     ${POWER_SHIELD_SVG}
-    <span class="header-power-stack-glyph">${getPowerIcon(animation.power.id)}</span>
+    <span class="header-power-stack-glyph" data-artwork="powers/${animation.power.id}">${getPowerIcon(animation.power.id)}</span>
   `;
   flyoutEl.setAttribute("aria-hidden", "true");
 
@@ -3455,7 +3463,8 @@ function playPendingCheatChoiceAnimation() {
     : "";
 
   flyoutEl.className = `cheat-choice-flyout cheat-button ${rarity}${extraClass}`;
-  flyoutEl.innerHTML = buildCheatButtonMarkup(title, iconGlyph, 0);
+  flyoutEl.dataset.longName = title.length > 20 ? "true" : "false";
+  flyoutEl.innerHTML = buildCheatButtonMarkup(title, iconGlyph, 0, "", animation.cheat?.id);
   flyoutEl.setAttribute("aria-hidden", "true");
 
   const source = animation.sourceRect;
@@ -3467,9 +3476,8 @@ function playPendingCheatChoiceAnimation() {
   flyoutEl.style.setProperty("--flyout-width", `${source.width}px`);
   flyoutEl.style.setProperty("--flyout-height", `${source.height}px`);
   flyoutEl.style.opacity = "1";
-  flyoutEl.style.transform = "none";
+  flyoutEl.style.transform = "translate3d(0, 0, 0)";
   flyoutEl.classList.remove("is-moving");
-  void flyoutEl.offsetWidth;
 
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
@@ -3487,9 +3495,7 @@ function playPendingCheatChoiceAnimation() {
       const targetTop = targetRect.top + (targetRect.height / 2) - (source.height / 2);
       flyoutEl.classList.add("is-moving");
       flyoutEl.style.opacity = "0.92";
-      flyoutEl.style.left = `${targetLeft - hostRect.left}px`;
-      flyoutEl.style.top = `${targetTop - hostRect.top}px`;
-      flyoutEl.style.transform = `scale(${targetScale})`;
+      flyoutEl.style.transform = `translate3d(${targetLeft - source.left}px, ${targetTop - source.top}px, 0) scale(${targetScale})`;
 
       cheatChoiceAnimationTimer = setTimeout(() => {
         completeCheatChoiceSelectionAnimation(animation.followup);
@@ -3592,6 +3598,7 @@ function renderCheats() {
       : false;
     btn.className = `cheat-button ${rarity}${entry.kind === "nudge" ? " nudge-cheat-button" : ""}`;
     btn.dataset.cheatEntryId = entry.id;
+    btn.dataset.longName = title.length > 20 ? "true" : "false";
     btn.disabled = tutorialCheatUseBlocked;
     const previousCount = lastRenderedCheatCounts.get(entry.id) || 0;
     const isFreshAward = previousCount <= 0 && entry.kind === "nudge" && suppressNextCheatEntryIntroId !== entry.id;
@@ -3609,7 +3616,7 @@ function renderCheats() {
     const countLabel = entry.kind === "nudge"
       ? `${entry.count} ${entry.count === 1 ? "charge" : "charges"}`
       : "";
-    btn.innerHTML = buildCheatButtonMarkup(title, iconGlyph, entry.count, countLabel);
+    btn.innerHTML = buildCheatButtonMarkup(title, iconGlyph, entry.count, countLabel, entry.cheat?.id);
 
     let holdTimer = null;
     let held = false;
@@ -3721,6 +3728,7 @@ function renderCheats() {
             lucky7: !!state.lucky7Armed,
             fiveAlive: !!state.fiveAliveArmed,
             marginForError: !!state.marginForErrorArmed,
+            fuzzyLogic: !!state.fuzzyLogicActive,
             stitchInTime: !!state.stitchInTimeArmed,
             sellYourSoul: !!state.sellYourSoulArmed,
             higherHigherHigherRemaining: Number(state.higherHigherHigherRemaining) || 0,
@@ -3928,7 +3936,8 @@ function renderCheatChoice() {
     btn.disabled = choiceLocked || !!animation;
     btn.style.setProperty("--choice-index", String(i));
     btn.dataset.choiceIndex = String(i);
-    btn.innerHTML = buildCheatButtonMarkup(cheat.name, getCheatIcon(cheat.name), 0);
+    btn.dataset.longName = cheat.name.length > 20 ? "true" : "false";
+    btn.innerHTML = buildCheatButtonMarkup(cheat.name, getCheatIcon(cheat.name), 0, "", cheat.id);
 
     if (previewIndex === i) {
       btn.classList.add("is-previewed");
