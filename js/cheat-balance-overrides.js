@@ -9,7 +9,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
         "included": true,
         "stacking": "unique",
         "weight": 0.65,
-        "description": "For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects."
+        "description": "For the rest of this run, you’re safe if you miss by exactly 1. Nudges and other effects count."
     },
     "next_two_total":  {
                            "stacking":  "unique",

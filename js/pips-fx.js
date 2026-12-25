@@ -246,6 +246,7 @@ const PipsFX = (() => {
     note.innerHTML=`<div class="pip-notice-art">${PipsBack.render(card)}</div><div><small>${n===1?"New card back":n+" new card backs"}</small><strong></strong></div>`;
     note.querySelector("strong").textContent=n===1?card.name:"See your collection";
     document.body.appendChild(note);
+    animateBack(note, 385);
     setTimeout(() => { if (note.isConnected) burst(note, "streak"); }, 295);
     setTimeout(()=>note.remove(),2460);
   }
@@ -254,38 +255,77 @@ const PipsFX = (() => {
     clearTimeout(noticeTimer);
     noticeTimer=setTimeout(showBack,1200);
   });
-  // Run one clock for the character, independent of how often the card SVG
-  // gets repainted. Pick a single visible pair of eyes for each blink.
-  let blinkTimer;
-  function scheduleBlink() {
-    clearTimeout(blinkTimer);
-    if (document.hidden) return;
-    blinkTimer = setTimeout(() => {
-      if (!reduced() && !document.hidden && !document.body.classList.contains("choice-modal-open")) {
-        const eyes = Array.from(document.querySelectorAll(".pip-blink")).filter(el => {
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 && r.top < innerHeight && r.bottom > 0 &&
-            r.left < innerWidth && r.right > 0 && getComputedStyle(el).visibility === "visible";
-        });
-        const pair = eyes[Math.floor(Math.random() * eyes.length)];
-        if (pair) {
-          const blink = () => pair.animate?.([
-            { transform: "scaleY(1)" },
-            { transform: "scaleY(.05)", offset: .39 },
-            { transform: "scaleY(1)" },
-          ], { duration: jitter(135, 205), easing: "ease-in-out" });
-          blink();
-          if (Math.random() < .11) setTimeout(() => {
-            if (pair.isConnected && !document.hidden && !reduced()) blink();
-          }, jitter(250, 370));
+  // One clock for whichever back is on show, independent of game renders.
+  // The enlarged preview responds to taps. Only one album tile stirs at a time.
+  let idleTimer;
+  const idleAllowed = () => !document.hidden && !reduced() && loadAnimatedBacks();
+  function animateBack(host, delay=0) {
+    if (!host || !idleAllowed()) return;
+    const back = host.matches(".pip-back") ? host : host.querySelector(".pip-back");
+    if (back) PipsBack.animate(back, delay);
+    const eyes = host.matches(".pip-blink") ? host : host.querySelector(".pip-blink");
+    if (!eyes) return;
+    const blink = ms => eyes.animate?.([
+      {transform:"scaleY(1)"}, {transform:"scaleY(.05)", offset:.39}, {transform:"scaleY(1)"},
+    ], {id:"pip-idle", duration:jitter(135,205), delay:ms, easing:"ease-in-out"});
+    const when = delay + (back?.querySelector('[data-gesture="hop"]') ? 580 : 0);
+    blink(when);
+    if (Math.random() < .11) blink(when + jitter(250,370));
+  }
+  function visible(el) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || r.top >= innerHeight || r.bottom <= 0 || r.left >= innerWidth || r.right <= 0) return false;
+    const grid = el.closest(".item-grid")?.getBoundingClientRect();
+    return (!grid || (r.top >= grid.top-1 && r.bottom <= grid.bottom+1)) && getComputedStyle(el).visibility === "visible";
+  }
+  function scheduleIdle(first=false) {
+    clearTimeout(idleTimer);
+    if (!idleAllowed()) return;
+    idleTimer = setTimeout(() => {
+      if (idleAllowed() && !document.body.classList.contains("choice-modal-open")) {
+        const scope = document.querySelector(".shell-modal:not(.hidden)") || document;
+        const focus = Array.from(scope.querySelectorAll(
+          ".hero-back, .album-art.is-back, .shop-card-preview, #face-down-deck.card-back"
+        )).find(visible);
+        const tile = !focus || (focus.matches(".album-art") && Math.random() < .34);
+        if (tile) {
+          const options = Array.from(scope.querySelectorAll(".back-grid .pip-back, .setup-deck-picker .pip-blink")).filter(visible);
+          const pick = options[Math.floor(Math.random()*options.length)];
+          animateBack(pick || focus);
+        } else if (!focus.querySelector(".pip-back")?.getAnimations?.({subtree:true}).some(a=>a.id==="pip-idle")) {
+          animateBack(focus);
         }
       }
-      scheduleBlink();
-    }, jitter(3100, 8600));
+      scheduleIdle();
+    }, first ? jitter(1400,3000) : jitter(3100,8600));
   }
-  scheduleBlink();
-  document.addEventListener("visibilitychange",()=>{if(document.hidden){clear(); endPlay();} scheduleBlink()});
-  media.addEventListener?.("change", () => {clear(); endPlay();});
+  function syncBackMotion() {
+    const enabled = loadAnimatedBacks();
+    document.body.dataset.backMotion = enabled ? "on" : "off";
+    document.querySelectorAll("[data-animate-backs]").forEach(toggle => { toggle.checked = enabled; });
+    if (!idleAllowed()) {
+      for (const animation of document.getAnimations?.() || []) {
+        if (animation.id === "pip-idle") animation.cancel();
+      }
+      document.querySelectorAll(".pip-look").forEach(el => el.style.removeProperty("transform"));
+    }
+    scheduleIdle(true);
+  }
+  document.addEventListener("change", event => {
+    if (event.target.matches("[data-animate-backs]")) {
+      saveAnimatedBacks(event.target.checked);
+      syncBackMotion();
+    }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key === ANIMATED_BACKS_KEY || event.key === EFFECTS_PREFERENCE_KEY) syncBackMotion();
+  });
+  syncBackMotion();
+  document.addEventListener("visibilitychange",()=>{if(document.hidden){clear(); endPlay();} syncBackMotion()});
+  media.addEventListener?.("change", () => {
+    if (document.body.classList.contains("standalone")) document.body.dataset.effects = reduced() ? "reduced" : "full";
+    clear(); endPlay(); syncBackMotion();
+  });
   document.addEventListener("pointerdown",e=>{
     const button=e.target.closest("button:not(:disabled),a[href]");
     if (!button||e.button!==0||reduced()) return;
@@ -307,8 +347,9 @@ const PipsFX = (() => {
     if (!e.detail && button && !button.closest(".collection-info")) burst(button);
   },true);
   document.addEventListener("pointermove",e=>{
-    if(e.pointerType!=="mouse" || media.matches || document.body.dataset.effects==="reduced") return;
-    const el=document.querySelector(".app-view.active .pip-look");
+    if(e.pointerType!=="mouse" || media.matches || document.body.dataset.effects==="reduced" ||
+        document.body.dataset.backMotion==="off" || document.body.classList.contains("shell-modal-open")) return;
+    const el=document.querySelector(".app-view.active :is(.hero-back,.album-art,#face-down-deck,.setup-deck-card.active) .pip-look");
     if(!el) return;
     const rect=el.ownerSVGElement.getBoundingClientRect();
     const dx=(e.clientX-rect.left-rect.width/2)/Math.max(rect.width,1);
@@ -500,7 +541,7 @@ const PipsFX = (() => {
         {transform:"rotate(-17deg) scale(.25)",opacity:0},
       ], 356, 35*timing, "ease-in");
     } else if (effect === "peek") {
-      move(deck.querySelector(".pip-look"), [
+      if (loadAnimatedBacks()) move(deck.querySelector(".pip-look"), [
         {transform:"translate(0,0)"}, {transform:"translate(3px,-6px)",offset:.23},
         {transform:"translate(3px,-6px)",offset:.72}, {transform:"translate(0,0)"},
       ], 765, flight*.62);
@@ -530,5 +571,5 @@ const PipsFX = (() => {
     pop(bounds, cheat.rarity === "legendary" ? "streak" : "hit");
     if (badge) after(flight + 283*timing, () => burst(badge, "ping", palette));
   }
-  return { reduced, burst, victory, showBlackCrown, endVictory, find, clear, playCheat, endPlay };
+  return { reduced, burst, animateBack, syncBackMotion, victory, showBlackCrown, endVictory, find, clear, playCheat, endPlay };
 })();

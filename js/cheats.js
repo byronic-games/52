@@ -458,7 +458,7 @@ const CHEAT_DESCRIPTIONS = {
   "Always Bet On The Black": "For the next card only: if it is a Club or a Spade, the run survives even on a wrong guess.",
   "Red? Dead? Redemption": "For the next guess, a losing guess is saved if the revealed card is a Heart or Diamond.",
   "Margin Of Error": "If your next guess is wrong by 3 or less, the run continues.",
-  "Fuzzy Logic": "For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects.",
+  "Fuzzy Logic": "For the rest of this run, you’re safe if you miss by exactly 1. Nudges and other effects count.",
   "Corporate Icebreaker": "Hear two true value-and-suit facts and one believable lie about the next three cards.",
   "Legends Ahead": "Your next Cheat pick offers Legendary Cheats only.",
   "Royal Flush": "Reveals whether the next face-down card is a royal card: 10, J, Q, K, or A.",

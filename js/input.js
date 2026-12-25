@@ -894,6 +894,8 @@ function refreshSettingsModalState() {
   if (soundToggle) soundToggle.checked = loadSoundEnabled();
   if (hapticsToggle) hapticsToggle.checked = loadHapticsEnabled();
   if (fastRevealToggle) fastRevealToggle.checked = loadFastRevealEnabled();
+  const animatedBacks = document.getElementById("settings-animated-backs");
+  if (animatedBacks) animatedBacks.checked = loadAnimatedBacks();
   if (effectsSelect) effectsSelect.value = loadEffectsPreference();
   if (tutorialToggle) {
     tutorialToggle.checked = isTutorialToggleOn();

@@ -63,6 +63,7 @@ Mobile-first browser card game (higher/lower) with deck progression, powers, che
 - Open **Collection → Backs** to try a new look. The 32 standard backs include Pips, 13 milestone rewards and 18 XP purchases. Blush unlocks after 3 correct guesses across runs. The chosen design appears on the home screen, in the deck and on the flip.
 - The album also tracks 101 Cheats, 21 Powers and 7 Jokers. Picking a Cheat or Power adds it to the album. You discover a Joker by revealing it.
 - Fuzzy Logic is a Legendary Cheat. Once you play it, every wrong guess that misses by exactly one rank is safe for the rest of the run. Nudges count. Aces and Kings do not wrap around for this rule.
+- Tap a back in Collection to see its animation. Your chosen back also moves occasionally at home and during a hand. Turn off **Settings → Animate Card Backs** for still artwork while keeping particles and card flips.
 - **Settings → Reduced Effects** turns off motion and particles. The game also respects the device’s reduced motion setting. **Fast Reveal** speeds up card flips.
 
 ## Artwork
@@ -80,7 +81,11 @@ node tools/test-gameplay.cjs chromium
 node tools/test-gameplay.cjs webkit
 node tools/test-collection.cjs chromium
 node tools/test-collection.cjs webkit
+node tools/test-backs.cjs chromium
+node tools/test-backs.cjs webkit
 node tools/test-beta.cjs
+node tools/check-touch-home.cjs
+node tools/check-gauge-wording.cjs
 node tools/check-fuzzy-logic.cjs
 node tools/check-save-scum.cjs
 node tools/check-update-recovery.cjs

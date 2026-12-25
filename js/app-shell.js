@@ -17,7 +17,7 @@
     }
     return;
   }
-  const ASSET_VERSION = "20261224w";
+  const ASSET_VERSION = "20261225a";
   const VIEW_TITLES = {
     home: APP_STRINGS.nav.home,
     setup: APP_STRINGS.nav.play,
@@ -1448,6 +1448,7 @@
           <p class="info-desc">${escapeHtml(description)}</p>${footer}
         </div>`;
       info.querySelector(".album-replay")?.addEventListener("click", PipsFX.showBlackCrown);
+      if (backs) PipsFX.animateBack(info.firstElementChild, tapped ? 260 : 490);
       if (tapped) {
         PipsFX.burst(info.firstElementChild, opened ? "find" : known ? "hit" : "ping",
           blackCrown ? "eclipse" : opened || crowns || entry.rarity === "legendary" ? "gold" : "blue");
@@ -2130,6 +2131,11 @@
           <label class="shell-settings-row" for="shell-settings-sound"><span>Sound</span><input class="shell-toggle-input" id="shell-settings-sound" type="checkbox" ${loadSoundEnabled() ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
           <label class="shell-settings-row" for="shell-settings-haptics"><span>Haptics</span><input class="shell-toggle-input" id="shell-settings-haptics" type="checkbox" ${loadHapticsEnabled() ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
           <label class="shell-settings-row" for="shell-settings-fast-reveal"><span>Fast Reveal</span><input class="shell-toggle-input" id="shell-settings-fast-reveal" type="checkbox" ${loadFastRevealEnabled() ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
+          <label class="shell-settings-row" for="shell-settings-animated-backs">
+            <span>Animate Card Backs<small class="back-motion-hint">Paused by reduced motion</small></span>
+            <input class="shell-toggle-input" data-animate-backs id="shell-settings-animated-backs" type="checkbox" ${loadAnimatedBacks() ? "checked" : ""}>
+            <span class="shell-toggle" aria-hidden="true"></span>
+          </label>
           <label class="shell-settings-row" for="shell-settings-reduced-effects"><span>Reduced Effects</span><input class="shell-toggle-input" id="shell-settings-reduced-effects" type="checkbox" ${loadEffectsPreference() === "reduced" ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
           <label class="shell-settings-row" for="shell-settings-tutorial"><span>Tutorial</span><input class="shell-toggle-input" id="shell-settings-tutorial" type="checkbox" ${isTutorialToggleOn() ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
           <label class="shell-settings-row" for="shell-settings-buttons"><span>Flip Buttons</span><input class="shell-toggle-input" id="shell-settings-buttons" type="checkbox" ${loadGuessButtonOrder() === "higher-lower" ? "checked" : ""}><span class="shell-toggle" aria-hidden="true"></span></label>
@@ -2393,6 +2399,7 @@
 
   function syncPipsEffects() {
     document.body.dataset.effects = PipsFX.reduced() ? "reduced" : "full";
+    PipsFX.syncBackMotion();
     if (PipsFX.reduced()) PipsFX.clear();
   }
   syncPipsEffects();

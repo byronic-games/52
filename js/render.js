@@ -61,6 +61,7 @@ function shouldUseReducedEffects() {
 function applyEffectsPreference() {
   const reduced = shouldUseReducedEffects();
   document.body.dataset.effects = reduced ? "reduced" : "full";
+  PipsFX.syncBackMotion();
   if (reduced) PipsFX.endPlay();
   if (reduced && state?.experienceBanking) completeExperienceBankingAnimation({ fade: false });
   document.body.dataset.fastReveal = loadFastRevealEnabled() ? "true" : "false";
@@ -366,6 +367,14 @@ function renderRevealOverlayCard(pending, showFace) {
   } else {
     overlayEl.className = `reveal-overlay card-back card-back-${revealBackColor} ${revealStatus.tornCorner ? "torn-corner" : ""}`.trim();
     applyCardBackCosmeticToElement(overlayEl);
+    // Turn the actual top illustration. A blink or tail flick can finish in
+    // place during the flip, while a fresh back is already underneath.
+    const stack = document.getElementById("face-down-deck");
+    const top = stack?.firstElementChild;
+    if (top?.classList.contains("pip-back") && stack.dataset.design === overlayEl.dataset.design) {
+      stack.replaceChild(overlayEl.firstElementChild, top);
+      overlayEl.appendChild(top);
+    }
     const temporaryMark = state.temporaryCardBackMarks?.[revealCard.id] || "";
     if (temporaryMark) {
       const mark = document.createElement("div");
@@ -1975,6 +1984,11 @@ function renderCardFaceMarkup(card, displayValue, isTemporarilyModified, include
 }
 
 function applyCardBackCosmeticToElement(el, cosmetic = getSelectedCardBackCosmetic()) {
+  // Keep a gesture running across a nudge, status change or rerender.
+  if (el.dataset.design === cosmetic.id && el.firstElementChild?.classList.contains("pip-back")) {
+    while (el.childElementCount > 1) el.lastElementChild.remove();
+    return;
+  }
   el.innerHTML = PipsBack.render(cosmetic);
   el.style.setProperty("--back", PipsBack.palette[cosmetic.id] || "#dcedf5");
   el.dataset.design = cosmetic.id;
@@ -2203,7 +2217,6 @@ function renderFaceDownDeck() {
   }
 
   if (!state.current) {
-    deckEl.innerHTML = "";
     const idleDeckBackColor = getDeckBackColor(state.currentDeckKey || state.selectedDeckKey);
     deckEl.className = `card-back card-back-${idleDeckBackColor}${getPreservedTutorialFocusClass(deckEl)}`;
     applyCardBackCosmeticToElement(deckEl);
@@ -2257,13 +2270,14 @@ function renderFaceDownDeck() {
   const next = peekNext();
   if (!next) {
     deckEl.className = `card-empty-slot${getPreservedTutorialFocusClass(deckEl)}`.trim();
-    deckEl.innerHTML = "";
     if (state.deckCleared && !state.pendingRevealAnimation) {
       const prizeId = state.currentDeckKey === "black" ? "eclipse" : "crowned";
       const prize = getCardBackCosmeticById(prizeId);
       deckEl.className = "card-back victory-prize";
       applyCardBackCosmeticToElement(deckEl, prize);
       deckEl.setAttribute("aria-label", prize.name + " card back");
+    } else {
+      deckEl.replaceChildren();
     }
     deckEl.removeAttribute("data-back-color");
     deckEl.classList.remove("has-deck-stats-tooltip");
@@ -2297,11 +2311,11 @@ function renderFaceDownDeck() {
   } else {
     deckEl.setAttribute("data-back-color", backColor);
   }
-  deckEl.innerHTML = "";
-
   if (blankSpaceActive) {
     deckEl.innerHTML = renderBlankSpaceFaceMarkup(getUpcomingCheatValue(1));
-  } else if (!shouldShowDeckStatsInline) {
+  } else if (shouldShowDeckStatsInline) {
+    deckEl.replaceChildren();
+  } else {
     applyCardBackCosmeticToElement(deckEl);
     const temporaryMark = state.temporaryCardBackMarks?.[next.id] || "";
     if (temporaryMark) {

@@ -73,6 +73,7 @@
 
     previewEl.className = "shop-card-preview";
     previewEl.innerHTML = PipsBack.render(cosmetic);
+    PipsFX.animateBack(previewEl, 280);
     actionBtn.disabled = selected || !!goal || (!owned && balance < cosmetic.cost);
     actionBtn.innerText = selected ? "Equipped" : owned ? "Equip" : goal ? "Locked" : `Buy for ${cosmetic.cost} XP`;
     if (noteEl) noteEl.innerText = `${currentIndex + 1} / ${cosmetics.length}`;

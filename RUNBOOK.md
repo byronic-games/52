@@ -139,7 +139,7 @@ Both sync commands regenerate `www/` with player files and Daily links to the we
 4. The public link has a 10-tester limit. Verify the group has an active build and the link accepts new testers before sharing it. Keep the invitation and review contact out of the repo.
 
 ### Android Friends
-Use JDK 21, Android SDK Platform 36 and Android Build Tools 35.0.0 on the signing Mac. Increment `versionCode` beyond 3 in `android/app/build.gradle` for the next update.
+Use JDK 21, Android SDK Platform 36 and Android Build Tools 35.0.0 on the signing Mac. Increment `versionCode` beyond 4 in `android/app/build.gradle` for the next update.
 
 ```sh
 export JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home

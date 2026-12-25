@@ -1,10 +1,10 @@
-const CACHE_VERSION = "20261224w";
+const CACHE_VERSION = "20261225a";
 // Cache storage is shared by every path on the host. A beta activation must
 // leave the original /52/ installation (and its offline game) alone.
 const BETA = new URL(self.registration.scope).pathname.endsWith("/52/beta/");
 const CACHE_PREFIX = BETA ? "pips-52-beta-" : "byronic-52-";
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
-const GAME_ASSET_VERSION = "20261224w";
+const GAME_ASSET_VERSION = "20261225a";
 
 // Playing cards, item badges and the drawn backs all live in the Pips scripts.
 // Match the exact request used for the play fragment, even on a cold offline deal.

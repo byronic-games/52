@@ -377,6 +377,15 @@ function saveFastRevealEnabled(enabled) {
   return !!enabled;
 }
 
+function loadAnimatedBacks() {
+  return localStorage.getItem(ANIMATED_BACKS_KEY) !== "0";
+}
+
+function saveAnimatedBacks(enabled) {
+  if (enabled) localStorage.removeItem(ANIMATED_BACKS_KEY);
+  else localStorage.setItem(ANIMATED_BACKS_KEY, "0");
+}
+
 function loadEffectsPreference() {
   return localStorage.getItem(EFFECTS_PREFERENCE_KEY) === "reduced" ? "reduced" : "full";
 }

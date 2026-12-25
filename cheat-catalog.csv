@@ -92,7 +92,7 @@ lower_the_better,The Lower The Better,rare,30,TRUE,unique,0.7,,Meta progression 
 suited_and_booted,Suited and Booted,uncommon,50,TRUE,unique,0.75,,Meta progression >= 50,"Your next guess is safe unless the two suits match."
 always_bet_on_the_black,Always Bet On The Black,rare,30,TRUE,unique,0.85,,Meta progression >= 30,"For the next card only: if it is a Club or a Spade, the run survives even on a wrong guess."
 red_dead_redemption,Red? Dead? Redemption,rare,30,TRUE,unique,0.85,,Meta progression >= 30,"For the next guess, a losing guess is saved if the revealed card is a Heart or Diamond."
-"fuzzy_logic","Fuzzy Logic","legendary","30","true","unique","0.65","","Meta progression >= 30 | One active copy per run","For the rest of this run, an incorrect guess survives if the revealed card's value is exactly 1 above or below the current card's value. Uses values after Nudges and other effects."
+"fuzzy_logic","Fuzzy Logic","legendary","30","true","unique","0.65","","Meta progression >= 30 | One active copy per run","For the rest of this run, you’re safe if you miss by exactly 1. Nudges and other effects count."
 margin_of_error,Margin Of Error,common,25,TRUE,unique,1,,Meta progression >= 25,Your next guess is safe if you miss by 3 or less.
 corporate_icebreaker,Corporate Icebreaker,uncommon,30,TRUE,unique,0.8,,Meta progression >= 30,See three clues about the next three cards. One is a lie.
 legends_ahead,Legends Ahead,rare,30,TRUE,unique,0.65,,Meta progression >= 30,Your next Cheat pick offers Legendary Cheats only.

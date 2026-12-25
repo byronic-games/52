@@ -26,6 +26,7 @@ The iOS app and Android Friends APK use the keys below without a prefix. Each in
 - `hl_prototype_discovered_jokers`
 
 ## Supporting `localStorage`
+- `hl_prototype_animated_backs_v1` stores `0` when Animate Card Backs is off. The default is on. Switching Reduced Effects on pauses these animations without changing this choice.
 - `hl_prototype_card_stats`
 - `hl_prototype_card_back_status`
 - `hl_prototype_cheat_unlocks`
