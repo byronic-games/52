@@ -11,9 +11,20 @@ const LEADERBOARD_CONFIG = {
 
 const CROWN_BLUE = "🔵👑";
 const CROWN_GREEN = "🟢👑";
+// The yellow circle already means Daily on saved and remote scoreboards.
+const CROWN_YELLOW = "💛👑";
 const CROWN_ORANGE = "🟠👑";
 const CROWN_DAILY = "🟡👑";
-const CROWN_GLYPH = "♛";
+const CROWN_BLACK = "⚫👑";
+// The legacy red field records the Orange crown on current saves and boards.
+const CROWN_REWARDS = [
+  { id:"blue", flag:"blueCleared", name:"Blue Crown", goal:"Clear the Blue deck.", symbol:CROWN_BLUE },
+  { id:"green", flag:"greenCleared", name:"Green Crown", goal:"Clear the Green deck.", symbol:CROWN_GREEN },
+  { id:"yellow", flag:"yellowCleared", name:"Yellow Crown", goal:"Clear the Yellow deck.", symbol:CROWN_YELLOW },
+  { id:"orange", flag:"redCleared", name:"Orange Crown", goal:"Clear the Orange deck.", symbol:CROWN_ORANGE },
+  { id:"gold", flag:"dailyCleared", name:"Daily Crown", goal:"Clear a Daily deck.", symbol:CROWN_DAILY },
+  { id:"black", flag:"blackCleared", name:"Black Crown", goal:"Clear the Black deck without Powers, Cheats or Nudges.", symbol:CROWN_BLACK },
+];
 
 function leaderboardRemoteEnabled() {
   return !!LEADERBOARD_CONFIG.supabaseUrl && !!LEADERBOARD_CONFIG.supabaseAnonKey;
@@ -140,12 +151,14 @@ function normalizeCrownBoolean(value) {
 }
 
 function buildCrownSummary(snapshot = {}) {
-  const parts = [];
-  if (snapshot.blueCleared) parts.push(CROWN_BLUE);
-  if (snapshot.greenCleared) parts.push(CROWN_GREEN);
-  if (snapshot.redCleared) parts.push(CROWN_ORANGE);
-  if (snapshot.dailyCleared) parts.push(CROWN_DAILY);
-  return parts.join(" ");
+  return CROWN_REWARDS.filter(crown => snapshot[crown.flag]).map(crown => crown.symbol).join(" ");
+}
+
+function getCrownClearCount(id, wins = loadDeckWins(), profile = loadProfileStats()) {
+  if (id === "gold") return Math.max(0, Number(profile.dailyClears) || 0);
+  // The two records describe the same wins. Some older saves have only one.
+  const count = key => Math.max(0, Number(wins[key]) || 0, Number(profile.decksClearedByColor?.[key]) || 0);
+  return id === "orange" ? count("orange") + count("red") : count(id);
 }
 
 function getLocalCrownSnapshot() {
@@ -168,12 +181,8 @@ function getLocalCrownSnapshot() {
     profileStats = {};
   }
 
-  const snapshot = {
-    blueCleared: normalizeCrownBoolean(deckWins.blue),
-    greenCleared: normalizeCrownBoolean(deckWins.green),
-    redCleared: normalizeCrownBoolean((deckWins.orange || 0) || deckWins.red),
-    dailyCleared: Number(profileStats.dailyClears || 0) > 0,
-  };
+  const snapshot = Object.fromEntries(CROWN_REWARDS.map(({id, flag}) =>
+    [flag, getCrownClearCount(id, deckWins, profileStats) > 0]));
 
   return {
     ...snapshot,
@@ -183,7 +192,7 @@ function getLocalCrownSnapshot() {
 }
 
 function getEntryCrownSnapshot(entry = {}) {
-  const legacySummary = String(entry.crownSummary ?? entry.crown_summary ?? "").trim();
+  const legacySummary = String(entry.crownSummary ?? entry.crown_summary ?? entry.summary ?? "").trim();
   const legacyBlue = legacySummary.includes("🔵");
   const legacyGreen = legacySummary.includes("🟢");
   const legacyRed = legacySummary.includes("🔴") || legacySummary.includes("🟠");
@@ -191,21 +200,14 @@ function getEntryCrownSnapshot(entry = {}) {
 
   const blueCleared = normalizeCrownBoolean(entry.blueCleared ?? entry.blue_cleared) || legacyBlue;
   const greenCleared = normalizeCrownBoolean(entry.greenCleared ?? entry.green_cleared) || legacyGreen;
+  const yellowCleared = normalizeCrownBoolean(entry.yellowCleared ?? entry.yellow_cleared) || legacySummary.includes(CROWN_YELLOW);
   const redCleared = normalizeCrownBoolean(entry.redCleared ?? entry.red_cleared) || legacyRed;
+  const blackCleared = normalizeCrownBoolean(entry.blackCleared ?? entry.black_cleared) || legacySummary.includes(CROWN_BLACK);
   const dailyClearedFromBool = normalizeCrownBoolean(entry.dailyCleared ?? entry.daily_cleared);
   const dailyClears = Math.max(0, Number(entry.dailyClears ?? entry.daily_clears ?? 0));
   const dailyCleared = dailyClearedFromBool || dailyClears > 0 || legacyDaily;
-  const summary = legacySummary;
-  const computedSummary = buildCrownSummary({ blueCleared, greenCleared, redCleared, dailyCleared });
-
-  return {
-    blueCleared,
-    greenCleared,
-    redCleared,
-    dailyCleared,
-    dailyClears,
-    summary: summary || computedSummary,
-  };
+  const flags = {blueCleared, greenCleared, yellowCleared, redCleared, dailyCleared, blackCleared};
+  return {...flags, dailyClears, summary:buildCrownSummary(flags) || legacySummary};
 }
 
 function getCrownSummaryForEntry(entry = {}) {
@@ -224,19 +226,8 @@ function escapeHtml(value) {
 
 function getCrownBadgesHtml(entry = {}) {
   const snapshot = getEntryCrownSnapshot(entry);
-  const badges = [];
-  if (snapshot.blueCleared) {
-    badges.push(`<span class="crown-icon crown-blue" title="Blue Deck cleared">${CROWN_GLYPH}</span>`);
-  }
-  if (snapshot.greenCleared) {
-    badges.push(`<span class="crown-icon crown-green" title="Green Deck cleared">${CROWN_GLYPH}</span>`);
-  }
-  if (snapshot.redCleared) {
-    badges.push(`<span class="crown-icon crown-orange" title="Orange Deck cleared">${CROWN_GLYPH}</span>`);
-  }
-  if (snapshot.dailyCleared) {
-    badges.push(`<span class="crown-icon crown-gold" title="Daily cleared">${CROWN_GLYPH}</span>`);
-  }
+  const badges = CROWN_REWARDS.filter(crown => snapshot[crown.flag]).map(({id, name}) =>
+    `<span class="crown-icon crown-${id}" role="img" aria-label="${name}" title="${name}">${Pips.crown(id)}</span>`);
   return badges.length ? `<span class="crown-badges">${badges.join("")}</span>` : "";
 }
 
@@ -292,11 +283,7 @@ function buildHeroEntry(name, seed, deck = "-", startingPower = "-", deckLevel =
     hasExplicitDeckLevel: true,
     startingPower: normalizeHeroPower(startingPower),
     createdAt: new Date().toISOString(),
-    blueCleared: crownSnapshot.blueCleared,
-    greenCleared: crownSnapshot.greenCleared,
-    redCleared: crownSnapshot.redCleared,
-    dailyCleared: crownSnapshot.dailyCleared,
-    dailyClears: crownSnapshot.dailyClears,
+    ...crownSnapshot,
     crownSummary: crownSnapshot.summary,
   };
 }
@@ -562,6 +549,8 @@ async function fetchHeroes(limit = 200) {
           return;
         }
 
+        const awards = Object.fromEntries(CROWN_REWARDS.map(({flag}) => [flag, existing[flag] || hero[flag]]));
+        const summary = buildCrownSummary(awards);
         mergedByEntryKey.set(heroKey, {
           ...existing,
           deck: hero.deck || existing.deck,
@@ -569,12 +558,10 @@ async function fetchHeroes(limit = 200) {
           hasExplicitDeckLevel: existing.hasExplicitDeckLevel || hero.hasExplicitDeckLevel,
           startingPower: hero.startingPower || existing.startingPower,
           createdAt: hero.createdAt || existing.createdAt,
-          blueCleared: existing.blueCleared || hero.blueCleared,
-          greenCleared: existing.greenCleared || hero.greenCleared,
-          redCleared: existing.redCleared || hero.redCleared,
-          dailyCleared: existing.dailyCleared || hero.dailyCleared,
+          ...awards,
           dailyClears: Math.max(existing.dailyClears || 0, hero.dailyClears || 0),
-          crownSummary: existing.crownSummary || hero.crownSummary || existing.summary || hero.summary || "",
+          summary,
+          crownSummary: summary,
         });
       });
 

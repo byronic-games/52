@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="52! Double Deal" viewBox="0 0 128 128">
+    <rect width="128" height="128" fill="#ffcb3b"/>
+    <g><g transform="translate(6 6) scale(.89)"><g transform="rotate(-14 47 76)">
+    <rect x="12" y="24" width="66" height="91" rx="10" fill="#ce751c"/>
+    <rect x="12" y="20" width="66" height="91" rx="10" fill="#fffef5"/>
+    <path d="M-6 7 0-7 6 7M-4 3H4" stroke="#f23950" fill="none"
+    stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round" transform="translate(23 32) rotate(0) scale(0.83)"/><g transform="translate(38 67) scale(0.975)">
+    <path d="M0-11C-8-23-20-16-20-6C-20 3-6 13 0 18C6 13 20 3 20-6C20-16 8-23 0-11Z" fill="#f23950" transform="translate(0 0) scale(1)"/><g transform="translate(0 -1) scale(0.67)" fill="#6a182c">
+      <ellipse cx="-12" cy="-2" rx="2.65" ry="4.15"/>
+      <ellipse cx="12" cy="-2" rx="2.65" ry="4.15"/>
+      <path d="M-4 3q4 6 8 0" stroke="#6a182c" stroke-linecap="round" stroke-width="2.35" fill="none"/>
+    </g></g>
+  </g><g transform="rotate(13 85 77)">
+    <rect x="57" y="21" width="67" height="94" rx="10" fill="#1441a7"/>
+    <rect x="57" y="16" width="67" height="94" rx="10" fill="#2765e7"/>
+    <g transform="translate(89 63) scale(0.97)"><g class="pip-blink">
+      <g fill="#fffef8"><ellipse cx="-15" rx="12" ry="17"/><ellipse cx="15" rx="12" ry="17"/></g>
+      <g class="pip-look" fill="#163658"><ellipse cx="-19" cy="2" rx="5.7" ry="8.7"/><ellipse cx="11" cy="2" rx="5.7" ry="8.7"/></g>
+    </g></g>
+  </g></g><path fill="#fffef5" transform="translate(49 14) scale(0.7)" d="M-10 0Q-1.3-1.3 0-10Q1.3-1.3 10 0Q1.3 1.3 0 10Q-1.3 1.3-10 0Z"/><path fill="#fffef5" transform="translate(60 112) scale(0.6)" d="M-10 0Q-1.3-1.3 0-10Q1.3-1.3 10 0Q1.3 1.3 0 10Q-1.3 1.3-10 0Z"/></g></svg>

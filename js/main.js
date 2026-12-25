@@ -79,27 +79,75 @@ function applyDebugActionsFromUrl() {
   }
 }
 
-function initializeDailyModeFromUrl() {
-  const requestedDailyDate = getRequestedDailyDateKeyFromUrl();
-  if (!requestedDailyDate) return;
-  const requestedDailyVariant = typeof getRequestedDailyVariantFromUrl === "function"
-    ? getRequestedDailyVariantFromUrl()
-    : "normal";
+function showDailyBoard(date, variant) {
+  const options = { date };
+  if (variant === "hard") options.variant = variant;
+  if (window.appShellNavigate) window.appShellNavigate("daily", options, { replace: true });
+  else window.location.replace("daily.html?" + new URLSearchParams(options));
+}
 
-  if (hasPlayedDaily(requestedDailyDate, requestedDailyVariant)) {
-    const params = new URLSearchParams({ date: requestedDailyDate });
-    if (requestedDailyVariant !== "normal") {
-      params.set("variant", requestedDailyVariant);
-    }
-    if (typeof window.appShellNavigate === "function") {
-      window.appShellNavigate("daily", Object.fromEntries(params.entries()), { replace: true });
-    } else {
-      window.location.replace(`daily.html?${params.toString()}`);
-    }
+function saveActiveDaily() {
+  if (state.runMode !== "daily" || !state.dailyDateKey || isDevModeRun() ||
+      (state.gameOver && !state.saveScumPendingContinue)) return;
+  const attempt = getLocalDailyAttempt(state.dailyDateKey, state.dailyVariant);
+  if (!attempt || attempt.completed || attempt.seed !== state.runSeed) return;
+  const checkpoint = serializeGameStateSnapshot(state);
+  checkpoint.attemptCreatedAt = attempt.createdAt;
+  // Other runs may have changed the player's profile while paused.
+  for (const key of ["cardStats", "deckWins", "deckLevelClears", "cheatUnlocks", "metaProgression"]) {
+    delete checkpoint[key];
+  }
+  const key = dailyCheckpointKey(state.dailyVariant);
+  const hand = JSON.stringify(checkpoint);
+  try {
+    localStorage.setItem(key, hand);
+    sessionStorage.removeItem(key);
+  } catch {
+    sessionStorage.setItem(key, hand);
+  }
+}
+
+function startOrResumeDaily(date, variant) {
+  variant = normalizeDailyVariant(variant);
+  const attempt = getLocalDailyAttempt(date, variant);
+  if (attempt?.completed) {
+    showDailyBoard(date, variant);
+    return;
+  }
+  if (!attempt) {
+    openDailyPowerChoice(date, variant);
     return;
   }
 
-  openDailyPowerChoice(requestedDailyDate, requestedDailyVariant);
+  const saved = deserializeGameStateSnapshot(findDailyCheckpoint(attempt));
+  if (!saved) {
+    // Older builds sometimes discarded the hand. Never redeal a locked attempt.
+    showDailyBoard(date, variant);
+    return;
+  }
+
+  state = saved;
+  const followup = state.cheatChoiceAnimating?.followup;
+  const pending = state.pendingRevealAnimation;
+  state.pendingRevealAnimation = null;
+  state.currentNudgeAnimation = null;
+  state.currentCardFeedback = "";
+  state.cheatChoiceAnimating = null;
+  state.powerChoiceAnimating = null;
+  state.pauseForCheat = false;
+  state.recentlySeenCardId = "";
+  if (state.saveScumPendingContinue) {
+    restoreSaveScumCheckpoint();
+    return;
+  }
+  if (pending?.outcome === "correct") {
+    markCardSeen(pending.revealCard);
+    awardExperienceMilestonesForFoundCount(state.seenCardIds.size);
+  }
+  if (state.revealReward) return deliverRevealReward();
+  if (followup) return runDeferredCheatChoiceFollowup(followup);
+  if (!state.pendingCheatOptions.length && !state.pendingPowerOptions.length && resolvePendingRewardQueues()) return;
+  render();
 }
 
 function applyDeckLevelSelectionFromUrl() {
@@ -132,25 +180,10 @@ function restoreGameStateFromUrlIfNeeded() {
 
   const snapshot = loadGameStateSnapshot();
   if (!snapshot) return false;
-  const requestedDailyDate = getRequestedDailyDateKeyFromUrl();
-  if (!params.has("resume") && requestedDailyDate) {
-    const requestedDailyVariant = typeof getRequestedDailyVariantFromUrl === "function"
-      ? getRequestedDailyVariantFromUrl()
-      : "normal";
-    const snapshotDailyVariant = typeof normalizeDailyVariant === "function"
-      ? normalizeDailyVariant(snapshot.dailyVariant || snapshot.pendingDailyVariant || "normal")
-      : snapshot.dailyVariant || snapshot.pendingDailyVariant || "normal";
-    const snapshotMatchesDailyLaunch = snapshot.runMode === "daily" &&
-      (snapshot.dailyDateKey || snapshot.pendingDailyDateKey) === requestedDailyDate &&
-      snapshotDailyVariant === requestedDailyVariant &&
-      !snapshot.gameOver;
-    if (!snapshotMatchesDailyLaunch) {
-      clearGameStateSnapshot();
-      return false;
-    }
-  }
+  if (snapshot.runMode === "daily" || snapshot.pendingRunMode === "daily") return false;
 
   state = snapshot;
+  state.currentNudgeAnimation = null;
   if (!state.current && Array.isArray(state.deck) && state.deck.length) {
     state.current = state.deck[state.index] || state.deck[0] || null;
   }
@@ -165,24 +198,35 @@ function restoreGameStateFromUrlIfNeeded() {
 runSelfTests();
 applyDebugActionsFromUrl();
 applyEffectsPreference();
-const restoredFromSnapshot = restoreGameStateFromUrlIfNeeded();
-if (!restoredFromSnapshot) {
-  applyDeckLevelSelectionFromUrl();
-  if (!getRequestedDailyDateKeyFromUrl()) {
-    previewOpeningRunFromControls();
+// The shell launches its own route after loading this script. Avoid dealing
+// twice on a direct Daily link, while retaining standalone game.html support.
+if (!window.appShellNavigate || !getRequestedDailyDateKeyFromUrl()) {
+  const date = getRequestedDailyDateKeyFromUrl();
+  if (date) startOrResumeDaily(date, getRequestedDailyVariantFromUrl());
+  else {
+    if (!restoreGameStateFromUrlIfNeeded()) {
+      applyDeckLevelSelectionFromUrl();
+      previewOpeningRunFromControls();
+    }
+    render();
   }
 }
-render();
-if (!restoredFromSnapshot) {
-  initializeDailyModeFromUrl();
+
+function resetRunView() {
+  clearPendingRevealTimers();
+  clearPendingPowerChoiceTimer();
+  clearPendingCheatChoiceTimer();
+  clearGameOverEffects({ settleExperience: true });
+  clearVictoryEffects();
+  window.skipAutoSnapshot = false;
+  state = createEmptyState();
 }
 
 window.appPrepareStandardRun = (deckKey = loadSelectedDeck(), levelNumber = loadSelectedLevel()) => {
   const selectedDeckKey = normalizeDeckKey(deckKey);
   const selectedLevelNumber = normalizeLevelNumber(levelNumber);
-  if (typeof clearVictoryEffects === "function") clearVictoryEffects();
+  resetRunView();
   clearGameStateSnapshot();
-  state = createEmptyState();
   state.selectedDeckKey = selectedDeckKey;
   state.currentDeckKey = selectedDeckKey;
   state.pendingDeckKey = selectedDeckKey;
@@ -197,9 +241,6 @@ window.appPrepareStandardRun = (deckKey = loadSelectedDeck(), levelNumber = load
 };
 
 window.appStartDailyRun = (dateKey = getCurrentDailyDateKey(), variant = "normal") => {
-  if (typeof clearVictoryEffects === "function") clearVictoryEffects();
-  clearGameStateSnapshot();
-  state = createEmptyState();
-  render();
-  openDailyPowerChoice(dateKey, variant);
+  resetRunView();
+  startOrResumeDaily(dateKey, variant);
 };

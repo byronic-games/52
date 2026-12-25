@@ -40,7 +40,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                          },
     "jack_of_all_trades":  {
                                "stacking":  "unique",
-                               "description":  "Can only be used on a Jack. Swap the current Jack with the next card and reveal that new current card.",
+                               "description":  "Swap a face-up Jack with the next card and turn it over.",
                                "weight":  0.8,
                                "unlockAt":  0,
                                "name":  "Jack Of All Trades",
@@ -184,7 +184,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                   },
     "one_life_left":  {
                           "stacking":  "stackable",
-                          "description":  "Adds one stored life. Each life survives one wrong guess, and multiple lives can be stacked.",
+                          "description":  "Survive one wrong guess. Extra lives stack.",
                           "weight":  0.75,
                           "unlockAt":  30,
                           "name":  "One Life Left",
@@ -202,10 +202,10 @@ window.CHEAT_BALANCE_OVERRIDES = {
                    },
     "six_seven":  {
                       "stacking":  "unique",
-                      "description":  "Must be the first Nudge or Cheat played on a 6 or 7. Value is then locked. Guess correctly to pick 3 cheats in a row. Guess wrong and you lose.",
+                      "description":  "Play first on a 6 or 7. No other Cheats or Nudges. Guess right to pick 3 Cheats. Guess wrong and lose.",
                       "weight":  1,
                       "unlockAt":  50,
-                      "name":  "06-Jul",
+                      "name":  "6/7",
                       "included":  true,
                       "rarity":  "rare"
                   },
@@ -247,7 +247,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                 },
     "nudge_down_2":  {
                          "stacking":  "stackable",
-                         "description":  "Decreases the value of the current face card by two, stopping at Ace.",
+                         "description":  "Lower this card by 2, down to Ace.",
                          "weight":  1,
                          "unlockAt":  30,
                          "name":  "Nudge -2",
@@ -284,7 +284,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                   },
     "margin_of_error":  {
                             "stacking":  "unique",
-                            "description":  "If your next guess is wrong  by 3 or less, the run continues.",
+                            "description":  "Your next guess is safe if you miss by 3 or less.",
                             "weight":  1,
                             "unlockAt":  25,
                             "name":  "Margin Of Error",
@@ -329,7 +329,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                        },
     "next_card_nudge_up":  {
                                "stacking":  "unique",
-                               "description":  "Increases the value of the current face card by three, stopping at Ace.",
+                               "description":  "Raise the next face-down card by 3, up to King.",
                                "weight":  1,
                                "unlockAt":  15,
                                "name":  "Next Card Nudge Up",
@@ -338,7 +338,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                            },
     "you_can_cheat_a_cheater":  {
                                     "stacking":  "unique",
-                                    "description":  "After your next three correct guesses, choose two extra Cheats in addition to any normal rewards.",
+                                    "description":  "Get 3 guesses right to pick 2 extra Cheats.",
                                     "weight":  0.8,
                                     "unlockAt":  20,
                                     "name":  "You Can Cheat A Cheater",
@@ -393,7 +393,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                       },
     "psycho":  {
                    "stacking":  "unique",
-                   "description":  "For the next three guesses, you cannot use Cheats or Nudges. Survive all three to choose a new Power.",
+                   "description":  "No Cheats or Nudges for 3 guesses. Survive all 3 to pick a Power.",
                    "weight":  0.75,
                    "unlockAt":  25,
                    "name":  "Psycho",
@@ -421,7 +421,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                      },
     "higher_the_better":  {
                               "stacking":  "unique",
-                              "description":  "Locks this card\u0027s value. You must choose Higher on your next guess and gain Nudge +1 charges equal to the card-value difference.",
+                              "description":  "Lock this card and guess Higher. Gain one upward Nudge per point of difference.",
                               "weight":  0.7,
                               "unlockAt":  30,
                               "name":  "The Higher The Better",
@@ -430,7 +430,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                           },
     "red_herring":  {
                         "stacking":  "unique",
-                        "description":  "Shows false colour and parity facts for the next three cards.",
+                        "description":  "See the wrong colour and parity for each of the next three cards, in order.",
                         "weight":  0.75,
                         "unlockAt":  50,
                         "name":  "Red Herring",
@@ -439,7 +439,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                     },
     "tear_corner":  {
                         "stacking":  "unique",
-                        "description":  "Tear off the top left corner of the current face card so it can be recognised in future runs.",
+                        "description":  "Tear a corner so you can spot this card from the back in future runs.",
                         "weight":  1,
                         "unlockAt":  40,
                         "name":  "Tear Corner",
@@ -448,7 +448,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                     },
     "suits_you_sir":  {
                           "stacking":  "unique",
-                          "description":  "If the next card is the same suit as the current card, gain 5 Nudge +1 and 5 Nudge -1 charges.",
+                          "description":  "Match suits on the next card to gain 5 Nudges each way.",
                           "weight":  0.85,
                           "unlockAt":  0,
                           "name":  "Suits You, Sir",
@@ -457,7 +457,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                       },
     "nudge_up_2":  {
                        "stacking":  "stackable",
-                       "description":  "Increases the value of the current card by two, stopping at King.",
+                       "description":  "Raise this card by 2, up to King.",
                        "weight":  1,
                        "unlockAt":  30,
                        "name":  "Nudge +2",
@@ -476,7 +476,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                   },
     "need_the_nudge":  {
                            "stacking":  "unique",
-                           "description":  "Swap your stored Nudge +1 and Nudge -1 charge totals.",
+                           "description":  "Swap the number of Up and Down Nudges you have.",
                            "weight":  1,
                            "unlockAt":  30,
                            "name":  "Need The Nudge",
@@ -503,7 +503,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                   },
     "bang_average":  {
                          "stacking":  "unique",
-                         "description":  "Reveals the  average value of the next three cards.",
+                         "description":  "See the average value of the next three cards.",
                          "weight":  1,
                          "unlockAt":  20,
                          "name":  "Bang Average",
@@ -566,7 +566,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                        },
     "nudge_nudge":  {
                         "stacking":  "repeatable",
-                        "description":  "For this turn only, Nudges are worth two.",
+                        "description":  "Double your Nudge strength for this turn. Play another to double it again.",
                         "weight":  1,
                         "unlockAt":  100,
                         "name":  "Nudge, Nudge",
@@ -611,7 +611,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                     },
     "new_suits":  {
                       "stacking":  "unique",
-                      "description":  "Watch the next four reveals. After the fourth, choose one bonus Cheat for each different suit found.",
+                      "description":  "After 4 reveals, pick a bonus Cheat for each different suit you saw.",
                       "weight":  0.85,
                       "unlockAt":  50,
                       "name":  "New Suits",
@@ -638,7 +638,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                             },
     "emergency_cord":  {
                            "stacking":  "unique",
-                           "description":  "Gain 10 Nudge +1 and 10 Nudge -1, then shuffle two random hazardous Jokers into the deck.",
+                           "description":  "Gain 10 Nudges each way. Two extra Jokers join the deck.",
                            "weight":  0.75,
                            "unlockAt":  30,
                            "name":  "Emergency Cord",
@@ -665,7 +665,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                 },
     "lower_the_better":  {
                              "stacking":  "unique",
-                             "description":  "Locks this card\u0027s value. You must choose Lower on your next guess and gain Nudge -1 charges equal to the card-value difference.",
+                             "description":  "Lock this card and guess Lower. Gain one downward Nudge per point of difference.",
                              "weight":  0.7,
                              "unlockAt":  30,
                              "name":  "The Lower The Better",
@@ -728,7 +728,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                              },
     "sell_your_soul":  {
                            "stacking":  "unique",
-                           "description":  "Arm this card for the next reveal. Wrong guesses survive; naturally safe guesses discard all held Cheats and Nudges.",
+                           "description":  "Next guess only. Get it wrong and survive. Get it right and lose all Cheats and Nudges.",
                            "weight":  0.75,
                            "unlockAt":  30,
                            "name":  "Sell Your Soul",
@@ -737,7 +737,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                        },
     "killer_queen":  {
                          "stacking":  "stackable",
-                         "description":  "The run when you next guess Lower from a Queen value and reveal a King.",
+                         "description":  "Survive if you call Lower on a Queen and turn over a King.",
                          "weight":  0.8,
                          "unlockAt":  0,
                          "name":  "Killer Queen",
@@ -800,7 +800,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                     },
     "suited_and_booted":  {
                               "stacking":  "unique",
-                              "description":  "Survive your next guess regardless of outcome unless the revealed next card matches the current card\u0027s suit.",
+                              "description":  "Your next guess is safe unless the two suits match.",
                               "weight":  0.75,
                               "unlockAt":  50,
                               "name":  "Suited and Booted",
@@ -809,7 +809,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                           },
     "corporate_icebreaker":  {
                                  "stacking":  "unique",
-                                 "description":  "Hear two facts one lie about the next three cards in a random order.",
+                                 "description":  "See three clues about the next three cards. One is a lie.",
                                  "weight":  0.8,
                                  "unlockAt":  30,
                                  "name":  "Corporate Icebreaker",
@@ -818,7 +818,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                              },
     "all_in":  {
                    "stacking":  "unique",
-                   "description":  "Remove all current Nudges. Get the next three guesses correct to win double the staked Nudges back.",
+                   "description":  "Bet all your Nudges. Get 3 guesses right to win back double.",
                    "weight":  0.75,
                    "unlockAt":  0,
                    "name":  "All In",
@@ -836,7 +836,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                          },
     "lucky_13":  {
                      "stacking":  "unique",
-                     "description":  "If the next revealed card is a King, gain 5 Nudge +1 and 5 Nudge -1 charges.",
+                     "description":  "If the next card is a King, gain 5 Nudges each way.",
                      "weight":  0.85,
                      "unlockAt":  0,
                      "name":  "Lucky 13",
@@ -845,7 +845,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                  },
     "five_alive":  {
                        "stacking":  "unique",
-                       "description":  "Can only be used on a 5. Locks the 5 against nudges, and if your next guess is wrong, the run still continues.",
+                       "description":  "Play on a 5. Locks the card and protects your next guess.",
                        "weight":  1,
                        "unlockAt":  50,
                        "name":  "Five Alive",
@@ -926,7 +926,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                            },
     "roll_the_dice":  {
                           "stacking":  "repeatable",
-                          "description":  "Gain between 1 and 6 Nudge +1s and the same number of Nudge -1s.",
+                          "description":  "Roll a die. Gain that many Nudges in each direction.",
                           "weight":  1,
                           "unlockAt":  20,
                           "name":  "Roll the Dice",
@@ -953,16 +953,16 @@ window.CHEAT_BALANCE_OVERRIDES = {
                  },
     "below_5":  {
                     "stacking":  "unique",
-                    "description":  "Is the next card below 5?",
+                    "description":  "Is the next card 5 or lower?",
                     "weight":  1,
                     "unlockAt":  0,
-                    "name":  "Below 5?",
+                    "name":  "5 or Under?",
                     "included":  true,
                     "rarity":  "common"
                 },
     "nine_dart_finish":  {
                              "stacking":  "unique",
-                             "description":  "For the next nine card reveals you cannot use Cheats or Nudges. Get all nine  correct and every remaining guess is safe.",
+                             "description":  "Get 9 reveals right without Cheats or Nudges. Then every guess is safe.",
                              "weight":  0.65,
                              "unlockAt":  30,
                              "name":  "9 Dart Finish",
@@ -989,7 +989,7 @@ window.CHEAT_BALANCE_OVERRIDES = {
                             },
     "next_card_nudge_down":  {
                                  "stacking":  "unique",
-                                 "description":  "Decreases the value of the current face card by three, stopping at Ace.",
+                                 "description":  "Lower the next face-down card by 3, down to Ace.",
                                  "weight":  1,
                                  "unlockAt":  15,
                                  "name":  "Next Card Nudge Down",

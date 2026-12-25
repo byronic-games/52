@@ -545,6 +545,7 @@ function saveProfileStats(stats) {
     lastUpdatedAt: new Date().toISOString(),
   });
   localStorage.setItem(PROFILE_STATS_KEY, JSON.stringify(normalized));
+  if (typeof grantEarnedCardBacks === "function") grantEarnedCardBacks();
   return normalized;
 }
 
@@ -643,7 +644,8 @@ function saveDiscoveredCheats(ids) {
 }
 
 function recordDiscoveredCheats(ids) {
-  const discovered = loadDiscoveredCheats();
+  // Only save actual finds here. Pool unlocks live in the separate unlock table.
+  const discovered = loadDiscoveredSet(DISCOVERED_CHEATS_KEY);
   (Array.isArray(ids) ? ids : [ids]).forEach((id) => {
     if (id) discovered.add(String(id));
   });
@@ -760,6 +762,8 @@ function serializeGameStateSnapshot(sourceState) {
 
   return {
     ...sourceState,
+    saveScumSnapshot: sourceState.saveScumSnapshot
+      ? serializeGameStateSnapshot(sourceState.saveScumSnapshot) : null,
     openingPreview: false,
     seenCardIds: Array.from(sourceState.seenCardIds || []),
     gridCardIds: Array.from(sourceState.gridCardIds || sourceState.seenCardIds || []),
@@ -794,16 +798,20 @@ function clearGameStateSnapshot() {
 }
 
 function loadGameStateSnapshot() {
-  const raw = sessionStorage.getItem(GAME_STATE_SNAPSHOT_KEY);
+  return deserializeGameStateSnapshot(sessionStorage.getItem(GAME_STATE_SNAPSHOT_KEY));
+}
+
+function deserializeGameStateSnapshot(raw) {
   if (!raw) return null;
 
   try {
-    const parsed = JSON.parse(raw);
+    const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
     if (!parsed || typeof parsed !== "object") return null;
 
     const snapshot = {
       ...createEmptyState(),
       ...parsed,
+      saveScumSnapshot: deserializeGameStateSnapshot(parsed.saveScumSnapshot),
       openingPreview: false,
       seenCardIds: new Set(Array.isArray(parsed.seenCardIds) ? parsed.seenCardIds : []),
       gridCardIds: new Set(Array.isArray(parsed.gridCardIds)

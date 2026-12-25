@@ -3,19 +3,41 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#120b1a">
+  <meta name="theme-color" content="#dbf1fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="52! Daily">
   <title>52! Daily</title>
+  <meta name="description" content="Everyone gets the same shuffle. Play the Daily, share your score and see who can clear all 52 cards.">
+  <link rel="canonical" href="https://onelifeleft.com/52/daily.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="52!">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="52! Daily – One deck, one chance">
+  <meta property="og:description" content="Everyone gets the same shuffle. Play the Daily, share your score and see who can clear all 52 cards.">
+  <meta property="og:url" content="https://onelifeleft.com/52/daily.html">
+  <meta property="og:image" content="https://onelifeleft.com/52/images/share/daily.png">
+  <meta property="og:image:secure_url" content="https://onelifeleft.com/52/images/share/daily.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Can you beat the Daily? A smiling Ace of Hearts and a yellow card with eyes.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="52! Daily – One deck, one chance">
+  <meta name="twitter:description" content="Everyone gets the same shuffle. Play the Daily, share your score and see who can clear all 52 cards.">
+  <meta name="twitter:image" content="https://onelifeleft.com/52/images/share/daily.png">
+  <meta name="twitter:image:alt" content="Can you beat the Daily? A smiling Ace of Hearts and a yellow card with eyes.">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="daily.css?v=20261021c">
-  <script defer src="js/artwork.js?v=20261021c"></script>
+  <link rel="icon" href="favicon.ico?v=20261224w" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/png" href="images/icons/favicon-16.png?v=20261224w" sizes="16x16">
+  <link rel="icon" type="image/png" href="images/icons/favicon-32.png?v=20261224w" sizes="32x32">
+  <link rel="icon" href="icon.svg?v=20261224w" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png?v=20261224w">
+  <link rel="stylesheet" href="app-shell.css?v=20261224w">
+  <link rel="stylesheet" href="daily.css?v=20261224w">
 </head>
-<body class="daily-page">
+<body class="standalone daily-page">
   <main class="daily-shell">
     <section class="daily-card">
       <header class="daily-hero">
@@ -101,11 +123,14 @@
     </section>
   </main>
 
-  <script src="js/fullscreen.js?v=20261021c"></script>
-  <script src="js/constants.js?v=20261021c"></script>
-  <script src="js/leaderboard.js?v=20261021c"></script>
-  <script src="js/daily.js?v=20261021c"></script>
-  <script src="js/daily-page.js?v=20261021c"></script>
-  <script src="js/pwa-update.js?v=20261021c"></script>
+  <script src="js/fullscreen.js?v=20261224w"></script>
+  <script src="js/constants.js?v=20261224w"></script>
+  <script src="js/leaderboard.js?v=20261224w"></script>
+  <script src="js/daily.js?v=20261224w"></script>
+  <script src="js/storage.js?v=20261224w"></script>
+  <script src="js/pips.js?v=20261224w"></script>
+  <script src="js/pips-fx.js?v=20261224w"></script>
+  <script src="js/daily-page.js?v=20261224w"></script>
+  <script src="js/pwa-update.js?v=20261224w"></script>
 </body>
 </html>

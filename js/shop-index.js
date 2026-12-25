@@ -22,25 +22,14 @@
     return `<input class="catalog-field" data-id="${escapeHtml(item.id)}" data-field="${key}" type="${type}" value="${escapeHtml(item[key] ?? "")}"${type === "number" ? ' min="0" step="1"' : ""}>`;
   }
 
-  function getPreviewStyle(item) {
-    if (item.image) return `background-image:url('${String(item.image).replace(/'/g, "%27")}')`;
-    const fallback = {
-      classic: "images/LargeCards/back01.png",
-      midnight_stars: "images/LargeCards/back06.png",
-      neon_table: "images/LargeCards/back07.png",
-      royal_felt: "images/LargeCards/back03.png",
-    }[item.id] || "images/LargeCards/back01.png";
-    return `background-image:url('${fallback}')`;
-  }
-
   function row(item) {
     return `<tr>
-      <td><div class="back-preview" style="${getPreviewStyle(item)}" aria-hidden="true"></div></td>
+      <td><div class="back-preview" aria-hidden="true">${PipsBack.render(item)}</div></td>
       <td>${field(item, "id")}</td>
       <td>${field(item, "name")}</td>
       <td><textarea class="catalog-field" data-id="${escapeHtml(item.id)}" data-field="description">${escapeHtml(item.description)}</textarea></td>
       <td class="checkbox-cell"><input data-id="${escapeHtml(item.id)}" data-field="included" type="checkbox" ${item.included !== false ? "checked" : ""} aria-label="${escapeHtml(item.name)} available"></td>
-      <td>${field(item, "cost", "number")}</td>
+      <td>${item.goal ? escapeHtml(item.goal.label) : field(item, "cost", "number")}</td>
       <td class="checkbox-cell"><input data-id="${escapeHtml(item.id)}" data-field="hiddenWhenUnowned" type="checkbox" ${item.hiddenWhenUnowned ? "checked" : ""} aria-label="${escapeHtml(item.name)} hidden until owned"></td>
       <td>${field(item, "image")}</td>
     </tr>`;
@@ -69,7 +58,7 @@
     if (key === "included") render();
     else if (key === "image") {
       const preview = target.closest("tr")?.querySelector(".back-preview");
-      if (preview) preview.style.backgroundImage = `url('${String(item.image || "images/LargeCards/back01.png").replace(/'/g, "%27")}')`;
+      if (preview) preview.innerHTML = PipsBack.render(item);
     }
     else summaryEl.textContent = `${editableCatalog.filter((entry) => entry.included !== false).length} of ${editableCatalog.length} card backs available in the shop.`;
   }

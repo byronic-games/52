@@ -8,21 +8,6 @@ function getDeckBackColor(deckKey) {
   return "blue";
 }
 
-function getCardBackImagePath(deckKey, folder = "LargeCards") {
-  const backNumber = {
-    blue: "01",
-    red: "02",
-    green: "03",
-    orange: "04",
-    yellow: "05",
-    black: "06",
-  }[normalizeDeckKey(deckKey || "blue")] || "01";
-  const availableBackNumber = folder === "SmallCards" && !["01", "02"].includes(backNumber)
-    ? "01"
-    : backNumber;
-  return `images/${folder}/back${availableBackNumber}.png`;
-}
-
 let revealAnimationResetTimer = null;
 let revealGameOverTimer = null;
 let messageExpiryTimer = null;
@@ -36,10 +21,8 @@ let powerChoiceFlyoutHomeNextSibling = null;
 let experienceBankingStartTimer = null;
 let experienceBankingAnimationFrame = null;
 let experiencePreviewResetTimer = null;
-let suppressNextCheatEntryIntroId = "";
 let lastRenderedCheatCounts = new Map();
 let seenGridRenderedElement = null;
-let seenGridRenderedVisuals = "";
 let seenGridCells = new Map();
 let cheatChoiceConfirmIndex = -1;
 let cheatChoiceConfirmAfter = 0;
@@ -69,12 +52,6 @@ const EXPERIENCE_CARD_MILESTONES = Object.freeze([
   { count: 26, bonus: 25 },
   { count: 39, bonus: 50 },
 ]);
-const POWER_SHIELD_SVG = `
-  <svg class="power-shield-svg" viewBox="0 0 100 128" aria-hidden="true" focusable="false">
-    <path class="power-shield-fill" d="M50 121 C24 110 10 82 9 41 L9 18 C31 13 69 13 91 18 L91 41 C90 82 76 110 50 121 Z"></path>
-  </svg>
-`;
-
 let feedbackAudioContext = null;
 
 function shouldUseReducedEffects() {
@@ -82,9 +59,14 @@ function shouldUseReducedEffects() {
 }
 
 function applyEffectsPreference() {
-  document.body.dataset.effects = shouldUseReducedEffects() ? "reduced" : "full";
+  const reduced = shouldUseReducedEffects();
+  document.body.dataset.effects = reduced ? "reduced" : "full";
+  if (reduced) PipsFX.endPlay();
+  if (reduced && state?.experienceBanking) completeExperienceBankingAnimation({ fade: false });
   document.body.dataset.fastReveal = loadFastRevealEnabled() ? "true" : "false";
 }
+
+window.matchMedia?.("(prefers-reduced-motion: reduce)")?.addEventListener?.("change", applyEffectsPreference);
 
 function getRevealTiming() {
   if (shouldUseReducedEffects()) {
@@ -183,42 +165,39 @@ function createGameplayAccent(className, rect, text = "") {
 }
 
 function playRescueAccent(pending) {
-  if (!pending.rescue || pending.rescueAccentPlayed) return;
+  if (!pending.rescue || shouldUseReducedEffects()) return;
+  const card = document.getElementById("current-card");
   const target = document.getElementById("reveal-overlay");
-  if (!target) return;
-  pending.rescueAccentPlayed = true;
-  const reduced = shouldUseReducedEffects();
-  const duration = loadFastRevealEnabled() ? 230 : 430;
+  if (!card || !target) return;
   const rect = (target.closest(".card-slot") || target).getBoundingClientRect();
-  const rescue = pending.rescue;
-  const label = createGameplayAccent(`rescue-accent rescue-${rescue.kind}`, rect);
-  const glyph = document.createElement("span");
-  glyph.className = "rescue-glyph";
-  glyph.textContent = rescue.kind === "queen" ? "♛" : rescue.kind === "shield" ? "⬟" : "✦";
-  const caption = document.createElement("span");
-  caption.className = "rescue-caption";
-  caption.textContent = `${rescue.label} saved you`;
-  label.append(glyph, caption);
-  animateGameplayAccent(label, reduced ? [{ opacity: 1 }, { opacity: 1 }, { opacity: 0 }] : [
-    { opacity: 1, borderColor: "#fb7185", boxShadow: "0 0 22px #fb718580", offset: 0 },
-    { opacity: 1, borderColor: "#fb7185", transform: "scale(1.025)", offset: .22 },
-    { opacity: 1, borderColor: "#fde68a", boxShadow: "0 0 28px #fbbf2480", transform: "scale(1)", offset: .48 },
-    { opacity: 0, borderColor: "#fde68a", transform: "scale(1.04)" },
-  ], reduced ? 380 : duration);
-  if (reduced) return;
-  const source = document.getElementById(rescue.power ? "header-power-chip" : "current-card");
-  if (!source) return;
-  const sourceRect = source.getBoundingClientRect();
-  const token = createGameplayAccent(`rescue-token rescue-${rescue.kind}`, {
-    left: sourceRect.left + sourceRect.width / 2 - 14,
-    top: sourceRect.top + sourceRect.height / 2 - 14, width: 28, height: 28,
-  }, glyph.textContent);
-  const dx = rect.left + rect.width / 2 - (sourceRect.left + sourceRect.width / 2);
-  const dy = rect.top + rect.height / 2 - (sourceRect.top + sourceRect.height / 2);
+  const {flip, hold} = getRevealTiming();
+  const duration = flip / 2 + hold;
+  const ring = createGameplayAccent("rescue-accent", rect);
+  animateGameplayAccent(ring, [
+    { opacity: 0, transform: "scale(.94)" },
+    { opacity: 1, transform: "scale(1.045)", offset: .58 },
+    { opacity: 1, transform: "scale(1)", offset: .91 },
+    { opacity: 0, transform: "scale(1.04)" },
+  ], duration);
+
+  const {power} = pending.rescue;
+  const item = PipsFeedback.rescueItem(pending.rescue);
+  const badge = card.querySelector(`[data-badge="${CSS.escape(item)}"]`);
+  const source = (power && getPowerChoiceFlightTargetRect(power)) || badge?.getBoundingClientRect();
+  const from = card.getBoundingClientRect();
+  const x = source ? source.left + source.width / 2 : from.left + 16;
+  const y = source ? source.top + source.height / 2 : from.bottom - 12;
+  if (badge && !power) badge.style.visibility = "hidden";
+  const token = createGameplayAccent("rescue-token", {left:x-14, top:y-14, width:28, height:28});
+  token.innerHTML = item ? PipsItem.draw(item) : Pips.icon("star");
+  const dx = rect.left + 15 - x;
+  const dy = rect.bottom - 13 - y;
   animateGameplayAccent(token, [
-    { transform: "translate(0,0) scale(.7)", opacity: 0 },
-    { opacity: 1, offset: .15 },
-    { transform: `translate(${dx}px,${dy}px) scale(1.8)`, opacity: 0 },
+    { transform: "scale(1)" },
+    { transform: `translate(${dx*.5}px,${dy*.5-22}px) rotate(-15deg) scale(1.45)`, offset: .39 },
+    { transform: `translate(${dx}px,${dy}px) rotate(8deg) scale(1.8)`, offset: .78 },
+    { transform: `translate(${dx}px,${dy}px) rotate(0deg) scale(1.4)`, opacity: 1, offset: .94 },
+    { transform: `translate(${dx}px,${dy}px) scale(.7)`, opacity: 0 },
   ], duration);
 }
 
@@ -243,8 +222,8 @@ function playRevealGridAccent(pending) {
   const size = 24;
   const left = from.left + from.width / 2 - size / 2;
   const top = from.top + from.height / 2 - size / 2;
-  const token = createGameplayAccent(`grid-suit-trail ${isRed(pending.revealCard) ? "red" : "black"}`, { left, top, width: size, height: size }, pending.revealCard.suit);
-  token.dataset.suit = pending.revealCard.suit;
+  const token = createGameplayAccent("grid-suit-trail", { left, top, width: size, height: size });
+  token.innerHTML = Pips.suitIcon(pending.revealCard.suit);
   const dx = to.left + to.width / 2 - size / 2 - left;
   const dy = to.top + to.height / 2 - size / 2 - top;
   animateGameplayAccent(token, [
@@ -258,7 +237,8 @@ function renderCheatProgress() {
   const meter = document.getElementById("cheat-progress");
   if (!meter) return;
   const threshold = getCheatRewardThreshold();
-  meter.hidden = normalizeDeckKey(state.currentDeckKey) === "black" || !state.current || threshold >= 999;
+  meter.hidden = normalizeDeckKey(state.currentDeckKey) === "black" || !state.current ||
+    (state.gameOver && !isRevealConcealed()) || threshold >= 999;
   if (meter.hidden) return;
   const pending = state.pendingRevealAnimation;
   const rewardReady = !!pending?.cheatRewardEarned && !!pending.messageReleased;
@@ -269,11 +249,13 @@ function renderCheatProgress() {
   meter.setAttribute("aria-valuetext", rewardReady ? "Cheat earned" : `${threshold - value} correct reveals until next Cheat`);
   meter.title = rewardReady ? "Cheat earned!" : `Next Cheat: ${value}/${threshold} correct reveals`;
   if (meter.childElementCount !== threshold) {
-    meter.replaceChildren(...Array.from({ length: threshold }, () => document.createElement("span")));
+    meter.style.setProperty("--stars", threshold);
+    meter.innerHTML = Pips.icon("star").repeat(threshold);
   }
   Array.from(meter.children).forEach((segment, index) => {
     segment.classList.toggle("is-filled", index < value);
   });
+  if (rewardReady && !meter.classList.contains("is-ready")) PipsFX.burst(meter, "hit", "gold");
   meter.classList.toggle("is-ready", rewardReady);
 }
 
@@ -384,7 +366,6 @@ function renderRevealOverlayCard(pending, showFace) {
   } else {
     overlayEl.className = `reveal-overlay card-back card-back-${revealBackColor} ${revealStatus.tornCorner ? "torn-corner" : ""}`.trim();
     applyCardBackCosmeticToElement(overlayEl);
-    overlayEl.innerHTML = `<div class="card-back-symbol">&#127136;</div>`;
     const temporaryMark = state.temporaryCardBackMarks?.[revealCard.id] || "";
     if (temporaryMark) {
       const mark = document.createElement("div");
@@ -480,8 +461,8 @@ function setRevealSlideOffset(revealingDeckEl, currentCardEl) {
   const deltaX = currentRect.left - revealRect.left;
   const deltaY = currentRect.top - revealRect.top;
 
-  revealingDeckEl.style.setProperty("--reveal-slide-x", `${Math.round(deltaX)}px`);
-  revealingDeckEl.style.setProperty("--reveal-slide-y", `${Math.round(deltaY)}px`);
+  revealingDeckEl.style.setProperty("--reveal-slide-x", `${deltaX}px`);
+  revealingDeckEl.style.setProperty("--reveal-slide-y", `${deltaY}px`);
 }
 
 function playPendingCardRevealAnimation() {
@@ -527,6 +508,10 @@ function playPendingCardRevealAnimation() {
         flipInOverlayEl.classList.add("reveal-flip-in");
         if (effectClass) flipInOverlayEl.classList.add(effectClass);
         playRescueAccent(pending);
+        if (!pending.initialDeal) {
+          const kind = pending.outcome === "wrong" ? "miss" : pending.cheatRewardEarned ? "streak" : "hit";
+          PipsFX.burst(faceDownDeckEl, kind, pending.rescue ? "guard" : isJokerCard(pending.revealCard) ? "joker" : "");
+        }
       }
 
       revealAnimationResetTimer = setTimeout(() => {
@@ -536,6 +521,7 @@ function playPendingCardRevealAnimation() {
         state.pendingRevealAnimation.messageReleased = true;
         state.pendingRevealAnimation.messageJustReleased = true;
         state.pendingRevealAnimation.started = false;
+        if (pending.victoryTitle) triggerVictoryEffect(pending.victoryTitle);
         render();
       }, halfFlipMs + timing.hold);
     }, halfFlipMs);
@@ -670,12 +656,7 @@ function getRunExperienceReward() {
 }
 
 function getDeckCompletionExperienceBonus() {
-  const deckLength = Array.isArray(state.deck) ? state.deck.length : 0;
-  if (!state.gameOver || deckLength <= 0) return 0;
-  const requiredCorrectAnswers = Math.max(0, deckLength - 1);
-  return (Number(state.correctAnswers) || 0) >= requiredCorrectAnswers
-    ? EXPERIENCE_DECK_CLEAR_BONUS
-    : 0;
+  return state.gameOver && state.deckCleared ? EXPERIENCE_DECK_CLEAR_BONUS : 0;
 }
 
 function finishExperienceBanking(banking, pop = false) {
@@ -684,6 +665,7 @@ function finishExperienceBanking(banking, pop = false) {
   state.experience = isPreview ? getStoredExperienceValue() : banking.finalValue;
   state.experienceBanking = null;
   state.experienceBankedCardIds = new Set();
+  document.querySelectorAll("#seen-grid .xp-banked-source").forEach(cell => cell.classList.remove("xp-banked-source"));
 
   if (isPreview) {
     state.experiencePreviewUntil = Date.now() + 1600;
@@ -778,7 +760,7 @@ function awardExperienceBonus(amount, options = {}) {
   const displayEnabled = typeof loadExperienceDisplayEnabled !== "function" || loadExperienceDisplayEnabled();
   const shouldPersist = options.persist !== false && !devPreview;
 
-  if (!displayEnabled || options.animate === false) {
+  if (!displayEnabled || shouldUseReducedEffects() || options.animate === false) {
     if (shouldPersist && typeof saveExperience === "function") {
       state.experience = saveExperience(finalValue);
     } else {
@@ -895,7 +877,7 @@ function awardExperienceForCurrentRun(options = {}) {
   state.experience = finalValue;
 
   const displayEnabled = typeof loadExperienceDisplayEnabled !== "function" || loadExperienceDisplayEnabled();
-  if (displayEnabled && options.animateCompletionBonus && completionBonus > 0) {
+  if (displayEnabled && !shouldUseReducedEffects() && options.animateCompletionBonus && completionBonus > 0) {
     state.displayExperience = finalValue - completionBonus;
     state.experienceBanking = {
       type: "completion_bonus",
@@ -915,7 +897,7 @@ function awardExperienceForCurrentRun(options = {}) {
     return true;
   }
 
-  if (!options.animate) {
+  if (!options.animate || shouldUseReducedEffects()) {
     state.displayExperience = finalValue;
     state.experienceBanking = null;
     state.experienceBankedCardIds = new Set();
@@ -1059,7 +1041,7 @@ function startUnusedCheatExperienceAnimation(banking, targetX, targetY) {
 
     const clone = sourceEl?.cloneNode(true) || document.createElement("div");
     clone.classList.add("xp-cheat-fly");
-    clone.classList.remove("has-count-pulse", "is-click-pulsing", "is-consuming", "is-awarded-new");
+    clone.classList.remove("has-count-pulse", "is-click-pulsing", "is-consuming");
     clone.removeAttribute("id");
     clone.setAttribute("aria-hidden", "true");
     clone.style.width = `${sourceRect.width}px`;
@@ -1315,14 +1297,14 @@ function renderScores() {
     state.bestScore = loadBestScore(bestDeckKey, bestLevelNumber);
   }
   if (scoreEl) setAnimatedText(scoreEl, getDisplayedRunScore());
-  if (bestScoreEl) setAnimatedText(bestScoreEl, getText("game.best", { score: state.bestScore }));
+  if (bestScoreEl) setAnimatedText(bestScoreEl, `Best ${state.bestScore}`);
   renderExperienceCounter(false);
   if (jokerCountEl) {
     const showJokerCount = isJokerDeckKey(hudDeckKey);
     const remainingJokers = showJokerCount && typeof getRemainingJokerCount === "function"
       ? getRemainingJokerCount()
       : 0;
-    setAnimatedText(jokerCountEl, showJokerCount ? `JOKERS: ${remainingJokers}` : "");
+    setAnimatedText(jokerCountEl, showJokerCount ? `Jokers ${remainingJokers}` : "");
     jokerCountEl.setAttribute("aria-hidden", showJokerCount ? "false" : "true");
   }
   {
@@ -1380,339 +1362,8 @@ function cleanPlayerLogMessage(message = "") {
     .trim();
 }
 
-const SHORT_EFFECT_LABELS = Object.freeze({
-  "Two Truths and One Lie": "TTOL",
-  "Power Parity": "Parity",
-  "Emergency Services": "999",
-  "Higher of Next Two": "High 2",
-  "Lower of Next Two": "Low 2",
-  "Next Card Parity": "Parity",
-  "Lucky Dip": "Dip",
-  "Split the Difference": "Gap",
-  "False Shuffle": "False Shuffle",
-  "The River": "River",
-  "Ladies Night": "Queens",
-  "Blackjack": "Blackjack",
-  "Roll the Dice": "Dice",
-  "Club Sandwich": "Club",
-  "Diamond Geezer": "Diamond",
-  "Red Herring": "Herring",
-  "Grave Digger": "Grave",
-  "Royal Flush": "Royal",
-  "Sixth Sense": "6?",
-  "New Suits": "New Suits",
-  "All In": "All In",
-  "Lucky 13": "Lucky 13",
-  "Suits You, Sir": "Suits",
-  "Refund": "Refund",
-  "Equals 11": "=11",
-  "WL": "WL",
-  "Higher, Higher, Higher": "HHH",
-  "Catch-22": "Catch-22",
-  "Psycho": "Psycho",
-  "Brucie Bonus": "Brucie",
-  "You Can Cheat A Cheater": "Cheater",
-  "Enchant": "Enchant",
-});
-
-function truncateMessage(text, maxLength = 36) {
-  const cleaned = cleanPlayerLogMessage(text);
-  if (cleaned.length <= maxLength) return cleaned;
-  return `${cleaned.slice(0, Math.max(0, maxLength - 3)).trim()}...`;
-}
-
-function escapeRegExp(text = "") {
-  return String(text).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-function getShortEffectLabel(effectName = "") {
-  const name = cleanPlayerLogMessage(effectName);
-  if (!name) return "";
-  if (SHORT_EFFECT_LABELS[name]) return SHORT_EFFECT_LABELS[name];
-  const words = name.split(/\s+/).filter(Boolean);
-  if (words.length <= 2) return truncateMessage(name, 14);
-  return words
-    .filter((word) => !/^(the|and|of|a|an|to|in|for)$/i.test(word))
-    .slice(0, 3)
-    .map((word) => word[0])
-    .join("")
-    .toUpperCase() || truncateMessage(name, 14);
-}
-
-function normalizeComparisonValueForMessage(value = "") {
-  return String(value || "").replace(/['".!()]/g, "").trim();
-}
-
-function getShortCorrectComparisonMessage(cleaned = "") {
-  if (!/^Correct!/i.test(cleaned)) return "";
-  const comparisonMatch = cleaned.match(/['"]?(10|[A2-9JQK])['"]?\s+is\s+(higher|lower)\s+than\s+['"]?(10|[A2-9JQK])['"]?/i);
-  if (comparisonMatch) {
-    const nextValue = normalizeComparisonValueForMessage(comparisonMatch[1]);
-    const currentValue = normalizeComparisonValueForMessage(comparisonMatch[3]);
-    const operator = comparisonMatch[2].toLowerCase() === "higher" ? ">" : "<";
-    return `Correct! ${nextValue} ${operator} ${currentValue}`;
-  }
-
-  const equalsMatch = cleaned.match(/['"]?(10|[A2-9JQK])['"]?\s+equals\s+['"]?(10|[A2-9JQK])['"]?/i);
-  if (equalsMatch) {
-    const nextValue = normalizeComparisonValueForMessage(equalsMatch[1]);
-    const currentValue = normalizeComparisonValueForMessage(equalsMatch[2]);
-    return `Correct! ${nextValue} = ${currentValue}`;
-  }
-
-  return "";
-}
-
-function getKnownEffectNames() {
-  const names = new Set(Object.keys(SHORT_EFFECT_LABELS));
-  if (typeof CHEATS !== "undefined" && Array.isArray(CHEATS)) {
-    CHEATS.forEach((cheat) => {
-      if (cheat?.name) names.add(cleanPlayerLogMessage(cheat.name));
-    });
-  }
-  if (typeof POWERS !== "undefined" && Array.isArray(POWERS)) {
-    POWERS.forEach((power) => {
-      if (power?.name) names.add(cleanPlayerLogMessage(power.name));
-    });
-  }
-  return Array.from(names).filter(Boolean).sort((a, b) => b.length - a.length);
-}
-
-function stripRepeatedEffectName(effectName, payload) {
-  const name = cleanPlayerLogMessage(effectName);
-  let text = cleanPlayerLogMessage(payload).replace(/\.$/, "");
-  if (!name || !text) return text;
-  return text.replace(new RegExp(`^${escapeRegExp(name)}\\s*[:\\-]\\s*`, "i"), "");
-}
-
-function shortenEffectPayload(effectName, payload) {
-  const name = cleanPlayerLogMessage(effectName);
-  let text = stripRepeatedEffectName(name, payload)
-    .replace(/^the next face-down card is\s+/i, "next is ")
-    .replace(/^the next card is\s+/i, "next is ")
-    .replace(/^the next three face-down cards are now\s+/i, "next 3 ")
-    .replace(/\bface-down\b/gi, "deck")
-    .replace(/\bNudge \+1\b/g, "+")
-    .replace(/\bNudge -1\b/g, "-")
-    .replace(/\s+/g, " ")
-    .trim();
-  if (name !== "Cheaters Prosper") {
-    text = text.replace(/\s+Cheaters Prosper:\s*gained.+$/i, "").trim();
-  }
-
-  if (!text) return getShortEffectLabel(name);
-
-  if (name === "Lucky Dip") {
-    if (/higher than the current/i.test(text)) return "Dip: Higher";
-    if (/lower than the current/i.test(text)) return "Dip: Lower";
-    if (/equal to the current/i.test(text)) return "Dip: Equal";
-    return `Dip: ${truncateMessage(text, 18)}`;
-  }
-  if (name === "One of Next 2 Higher?") {
-    if (/yes|at least one/i.test(text)) return "High 2: Yes";
-    if (/no|neither/i.test(text)) return "High 2: No";
-  }
-  if (name === "One of Next 2 Lower?") {
-    if (/yes|at least one/i.test(text)) return "Low 2: Yes";
-    if (/no|neither/i.test(text)) return "Low 2: No";
-  }
-  if (name === "Power Parity") return `Parity: ${truncateMessage(text, 26)}`;
-  if (name === "Next Card Parity") {
-    if (/picture/i.test(text)) return "Parity: Picture";
-    if (/joker/i.test(text)) return "Parity: Joker";
-    if (/even/i.test(text)) return "Parity: Even";
-    if (/odd/i.test(text)) return "Parity: Odd";
-    return `Parity: ${truncateMessage(text, 14)}`;
-  }
-  if (name === "The River") return `River: ${truncateMessage(text, 28)}`;
-  if (name === "Red Herring") return `Herring: ${truncateMessage(text, 27)}`;
-  if (name === "Ace ahead?") {
-    if (/no Ace/i.test(text)) return "No Ace in next 3";
-    if (/Ace/i.test(text)) return "Ace in next 3";
-  }
-  if (name === "King ahead?") {
-    if (/no King|not a King/i.test(text)) return "No King next";
-    if (/King/i.test(text)) return "King next";
-  }
-  if (name === "Face Card Ahead?") {
-    if (/no face card/i.test(text)) return "No face card in next 3";
-    if (/face card/i.test(text)) return "Face card in next 3";
-  }
-  if (name === "Club Sandwich") return `Club: ${truncateMessage(text.replace(/^next Club is\s+/i, ""), 10)}`;
-  if (name === "Split the Difference") {
-    const gapMatch = text.match(/gap\s+is\s+(\d+)/i);
-    if (gapMatch) return `Gap: ${gapMatch[1]}`;
-  }
-  if (name === "Roll the Dice") {
-    const rollMatch = text.match(/rolled\s+(\d+)/i);
-    if (rollMatch) return `Dice: +${rollMatch[1]}/-${rollMatch[1]}`;
-  }
-  if (name === "Enchant") {
-    if (/marked/i.test(text)) return "Enchant set";
-    if (/no effect/i.test(text)) return "Enchant: off";
-    if (/found no|needs/i.test(text)) return "Enchant: none";
-  }
-  if (name === "Ladies Night") {
-    const countMatch = text.match(/^(\d+)/);
-    if (countMatch) return `Queens: ${countMatch[1]} pulled`;
-  }
-  if (name === "Grave Digger") {
-    const cardMatch = text.match(/:\s*([^:]+)$/);
-    if (cardMatch) return `Grave: ${truncateMessage(cardMatch[1], 16)}`;
-  }
-  if (/hit/i.test(text) && /power/i.test(text)) return `${getShortEffectLabel(name)}: Power`;
-  if (/hit/i.test(text) && /2 .*cheats?/i.test(text)) return `${getShortEffectLabel(name)}: 2 Cheats`;
-  if (/saved (?:the run|this guess)/i.test(text)) return `${getShortEffectLabel(name)} saved`;
-  if (/no (?:other )?cheats? or nudges?/i.test(text)) {
-    const remainingMatch = text.match(/(\d+) more (?:turn|card)/i);
-    return remainingMatch ? `${getShortEffectLabel(name)}: ${remainingMatch[1]} left` : `${getShortEffectLabel(name)} locked`;
-  }
-  if (/^yes\b/i.test(text)) return `${getShortEffectLabel(name)}: Yes`;
-  if (/^no\b/i.test(text)) return `${getShortEffectLabel(name)}: No`;
-  if (/complete/i.test(text) && /power/i.test(text)) return `${getShortEffectLabel(name)}: Power`;
-  if (/complete/i.test(text) && /cheats?/i.test(text)) {
-    const countMatch = text.match(/choose\s+(\d+)/i);
-    return countMatch ? `${getShortEffectLabel(name)}: ${countMatch[1]} Cheats` : `${getShortEffectLabel(name)}: Cheats`;
-  }
-  if (/paid out|paid/i.test(text)) return `${getShortEffectLabel(name)} paid`;
-  if (/failed/i.test(text)) return `${getShortEffectLabel(name)} failed`;
-  if (/armed/i.test(text)) return `${getShortEffectLabel(name)} armed`;
-  if (/can only|needs|not enough|no .*card|found no/i.test(text)) return truncateMessage(text, 34);
-
-  return truncateMessage(`${getShortEffectLabel(name)}: ${text}`, 36);
-}
-
-function getEffectMessageParts(cleaned = "") {
-  const text = cleanPlayerLogMessage(cleaned);
-  for (const name of getKnownEffectNames()) {
-    const colonMatch = text.match(new RegExp(`^${escapeRegExp(name)}\\s*:\\s*(.+)$`, "i"));
-    if (colonMatch) return { name, payload: colonMatch[1] };
-
-    const sentenceMatch = text.match(new RegExp(`^(${escapeRegExp(name)}\\b.+)$`, "i"));
-    if (sentenceMatch && /armed|can only|needs|found|swapped|rolled|pulled|complete|paid|failed|hit/i.test(sentenceMatch[1])) {
-      return { name, payload: sentenceMatch[1] };
-    }
-  }
-  return null;
-}
-
 function getShortPlayerMessage(message = "") {
-  let cleaned = cleanPlayerLogMessage(message);
-  if (!cleaned) return "";
-  if (!/^Cheaters Prosper/i.test(cleaned)) {
-    cleaned = cleaned.replace(/\s+Cheaters Prosper:\s*gained.+$/i, "").trim() || cleaned;
-  }
-  const playedMatch = cleaned.match(/^Played\s+([^:]+):/i);
-  if (playedMatch) {
-    const resultText = cleaned.slice(playedMatch[0].length).trim();
-    const shortResult = shortenEffectPayload(playedMatch[1].trim(), resultText) || getShortPlayerMessage(resultText);
-    return shortResult || truncateMessage(`Played ${playedMatch[1].trim()}`, 32);
-  }
-  const effectParts = getEffectMessageParts(cleaned);
-  if (effectParts) return shortenEffectPayload(effectParts.name, effectParts.payload);
-  const matchingMatch = cleaned.match(/^(\d+)\s+matching\s+cards?\s+remain/i);
-  if (matchingMatch) return `${matchingMatch[1]} matches left`;
-  if (/^Royal Flush:\s*yes/i.test(cleaned)) return "RF: Yes";
-  if (/^Royal Flush:\s*no/i.test(cleaned)) return "RF: No";
-  if (/^Sell Your Soul/i.test(cleaned)) return cleaned.includes("saved") ? "Soul saved" : "Soul armed";
-  if (/^Coming Soon/i.test(cleaned)) {
-    if (/higher/i.test(cleaned)) return "Soon: Higher";
-    if (/lower/i.test(cleaned)) return "Soon: Lower";
-    if (/equal|equals/i.test(cleaned)) return "Soon: Equal";
-    if (/Joker/i.test(cleaned)) return "Soon: Joker";
-    return "Coming Soon";
-  }
-  if (/^Burned the next/i.test(cleaned)) return "Card burned";
-  if (/^Enchant marked/i.test(cleaned)) return "Enchant set";
-  if (/^Enchant has no effect/i.test(cleaned)) return "Enchant: off";
-  if (/^Enchant saved/i.test(cleaned)) return "Enchant saved";
-  const splitMatch = cleaned.match(/^Split the Difference:\s*(?:the\s+)?gap\s+is\s+(\d+)/i);
-  if (splitMatch) return `Gap: ${splitMatch[1]}`;
-  if (/^Split the Difference:.*Joker/i.test(cleaned)) return "Gap: Joker";
-  if (/^Split the Difference/i.test(cleaned)) return "Gap shown";
-  if (/^No\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*no face card in the next three/i.test(cleaned)) return "No face card in next 3";
-  if (/^Yes\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*a face card is in the next three/i.test(cleaned)) return "Face card in next 3";
-  if (/^No\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*no Ace in the next three/i.test(cleaned)) return "No Ace in next 3";
-  if (/^Yes\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*an Ace is in the next three/i.test(cleaned)) return "Ace in next 3";
-  if (/^No\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*(?:no|not a) King/i.test(cleaned)) return "No King next";
-  if (/^Yes\s*(?:[\u2014-]|\u00e2\u20ac\u201d)\s*(?:a King is in the next three|it is a King)/i.test(cleaned)) return "King next";
-  const sixthMatch = cleaned.match(/^Sixth Sense:\s*(higher|lower)/i);
-  if (sixthMatch) return `6? ${sixthMatch[1].toUpperCase()}`;
-  if (/^Sixth Sense sees neither/i.test(cleaned)) return "6? NEITHER";
-  if (/^Sixth Sense can only/i.test(cleaned)) return "6? Needs a 6";
-  if (/^6\/7 must be/i.test(cleaned)) return "6/7 first only";
-  if (/^6\/7 can only be used on an un-nudged/i.test(cleaned)) return "6/7 needs raw 6/7";
-  if (/^6\/7 can only/i.test(cleaned)) return "6/7 needs 6 or 7";
-  if (/^6\/7 armed/i.test(cleaned)) return "6/7 armed";
-  if (/^Lucky Dip:/i.test(cleaned)) return "Lucky Dip";
-  if (/^The River:/i.test(cleaned)) return "River shown";
-  if (/^False Shuffle:/i.test(cleaned)) return "False Shuffle";
-  if (/^Power Parity:/i.test(cleaned)) return "Parity shown";
-  if (/^New Suits/i.test(cleaned)) return cleaned.includes("complete") ? "New Suits paid" : "New Suits";
-  if (/^All In/i.test(cleaned)) return cleaned.includes("paid out") ? "All In paid" : cleaned.includes("failed") ? "All In failed" : "All In";
-  if (/^Suits You, Sir/i.test(cleaned)) return "Suits You";
-  if (/^Lucky 13/i.test(cleaned)) return "Lucky 13";
-  if (/^Refund/i.test(cleaned)) return "Refund";
-  if (/^Equals 11/i.test(cleaned)) return "Equals 11";
-  if (/^WL/i.test(cleaned)) return "WL";
-  if (/^Higher, Higher, Higher/i.test(cleaned)) return "HHH";
-  if (/^Catch-22/i.test(cleaned)) return "Catch-22";
-  if (/^Psycho/i.test(cleaned)) {
-    const remainingMatch = cleaned.match(/(\d+) more turn/i);
-    return remainingMatch ? `Psycho: ${remainingMatch[1]} left` : "Psycho";
-  }
-  if (/^Brucie Bonus/i.test(cleaned)) return "Brucie Bonus";
-  if (/^You Can Cheat A Cheater/i.test(cleaned)) return "Cheater paid";
-  if (/^Emergency Services/i.test(cleaned) && /9/i.test(cleaned)) return "9s pulled";
-  if (/^Power gained:/i.test(cleaned)) return "Power gained";
-  if (/^Unlocked:/i.test(cleaned)) return "Unlocked";
-  {
-    const dartMatch = cleaned.match(/^9 Dart Finish.*?(\d+) more card/i);
-    if (dartMatch) return `9 Dart: ${dartMatch[1]} left`;
-  }
-  if (/^Choose/i.test(cleaned) && /cheat/i.test(cleaned)) return "Choose Cheat";
-  if (/^Choose/i.test(cleaned) && /power/i.test(cleaned)) return "Choose Power";
-  if (/tutorial/i.test(cleaned) && /lock/i.test(cleaned)) return "Tutorial locked";
-  if (/unlock/i.test(cleaned) && /tutorial/i.test(cleaned)) return "Tutorial locked";
-  if (/next tutorial step/i.test(cleaned)) return "Tutorial locked";
-  {
-    const nudgeMatch = cleaned.match(/^Nudge\s*([+-])\s*(\d+)/i);
-    if (nudgeMatch) {
-      const kept = /charge kept/i.test(cleaned) ? " kept" : "";
-      return `Nudge ${nudgeMatch[1]}${nudgeMatch[2]}${kept}`;
-    }
-  }
-  if (/^Guessed higher/i.test(cleaned)) return "Guessed higher";
-  if (/^Guessed lower/i.test(cleaned)) return "Guessed lower";
-  if (/YOU CLEARED THE DECK/i.test(cleaned)) return "Deck cleared";
-  if (/GAME OVER/i.test(cleaned)) return "Game over";
-  const correctComparison = getShortCorrectComparisonMessage(cleaned);
-  if (correctComparison) return correctComparison;
-  if (/Correct! Cards match/i.test(cleaned)) return "Match";
-  if (/Correct!/i.test(cleaned)) return "Correct";
-  if (/Yellow Joker:/i.test(cleaned)) {
-    const jokerPart = cleaned.replace(/^Yellow Joker:\s*/i, "");
-    if (/removed.*nudges?/i.test(jokerPart)) return "Joker: Nudges removed";
-    if (/discarded.*cheats?/i.test(jokerPart)) return "Joker: Cheats removed";
-    if (/stripped.*power|cleared active effects/i.test(jokerPart)) return "Joker: Powers removed";
-    if (/torn|tear/i.test(jokerPart)) return "Joker: Tear hidden";
-    if (/shuffl|rewind/i.test(jokerPart)) return "Joker: Cards returned";
-    if (/grid/i.test(jokerPart)) return "Joker: Grid cleared";
-    return truncateMessage(`Joker: ${jokerPart.split(/[.!]/)[0]}`, 32) || "Joker";
-  }
-  if (/saved the run/i.test(cleaned)) {
-    const saver = cleaned.match(/^(.+?) saved the run/i)?.[1];
-    return saver ? truncateMessage(`${saver} saved`, 28) : "Saved";
-  }
-  if (/choose/i.test(cleaned) && /power/i.test(cleaned)) return "Choose a Power";
-  if (/choose/i.test(cleaned) && /cheat/i.test(cleaned)) return "Choose a Cheat";
-  if (/nudge/i.test(cleaned)) return cleaned.length > 38 ? "Nudge used" : cleaned;
-  if (/Run started/i.test(cleaned)) return "Run started";
-  return truncateMessage(cleaned, 32);
-}
-
-function getMessageBarText(message = "") {
-  return truncateMessage(getShortPlayerMessage(message), 32);
+  return PipsFeedback.summary(PipsFeedback.turn(message));
 }
 
 function addPlayerLogEntry(message = "", options = {}) {
@@ -1775,36 +1426,6 @@ function getVisibleHeaderPowerIds(fallbackPowerId = "") {
   return Array.from(new Set(visibleIds));
 }
 
-function buildHeaderPowerStackMarkup(powerIds) {
-  const visibleIds = Array.isArray(powerIds) ? powerIds.filter((powerId) => getPowerById(powerId)) : [];
-
-  if (!visibleIds.length) {
-    return `
-      ${POWER_SHIELD_SVG}
-      <span id="header-power-glyph">·</span>
-    `;
-  }
-
-  const center = (visibleIds.length - 1) / 2;
-  const spacing = visibleIds.length <= 3 ? 8 : 6;
-
-  return `
-    <span class="header-power-stack" aria-hidden="true">
-      ${visibleIds.map((powerId, index) => {
-        const power = getPowerById(powerId);
-        const offset = Math.round((index - center) * spacing);
-        const scale = Math.max(0.84, 1 - Math.max(0, visibleIds.length - 3) * 0.035);
-        return `
-          <span class="header-power-stack-item ${power?.rarity || "common"}" style="--power-offset: ${offset}px; --power-scale: ${scale}; z-index: ${index + 1};">
-            ${POWER_SHIELD_SVG}
-            <span class="header-power-stack-glyph" data-artwork="powers/${powerId}">${getPowerIcon(powerId)}</span>
-          </span>
-        `;
-      }).join("")}
-    </span>
-  `;
-}
-
 function buildHeaderPowerTooltipBody(deckKey, levelNumber) {
   const visiblePowerIds = getVisibleHeaderPowerIds(state.selectedStartPowerId);
   const activePowerLines = visiblePowerIds.map((powerId) => {
@@ -1828,8 +1449,7 @@ function buildHeaderPowerTooltipBody(deckKey, levelNumber) {
 
 function renderHeaderStatus() {
   const gameEl = document.getElementById("game");
-  const brandTitleEl = document.getElementById("brand-title");
-  const powerChipEl = document.getElementById("header-power-chip");
+  const powerChipEl = document.getElementById("top-crowns");
   const runLevelNumber = normalizeLevelNumber(state.currentLevelNumber || state.selectedLevelNumber || loadSelectedLevel());
   const runPowerId = state.selectedStartPowerId || "";
   const runDeckKey = normalizeDeckKey(state.currentDeckKey || state.selectedDeckKey || "blue");
@@ -1841,21 +1461,12 @@ function renderHeaderStatus() {
   }
   document.body.classList.toggle("black-deck-active", runDeckKey === "black");
 
-  if (brandTitleEl) {
-    brandTitleEl.dataset.deck = runDeckKey;
-  }
-
+  const runLabel = document.getElementById("run-type");
+  if (runLabel) runLabel.textContent = state.runMode === "daily"
+    ? state.dailyVariant === "hard" ? "Hard Daily" : "Daily"
+    : runDeckKey === "black" ? runDeckName : `${runDeckName} ${runLevelNumber}`;
   if (powerChipEl) {
-    const visiblePowerIds = getVisibleHeaderPowerIds(runPowerId);
-    const hasPower = visiblePowerIds.length > 0;
-    const leadPower = hasPower ? getPowerById(visiblePowerIds[visiblePowerIds.length - 1]) : null;
-    powerChipEl.classList.remove("common", "normal", "uncommon", "rare", "legendary");
-    if (hasPower) {
-      powerChipEl.classList.add(leadPower?.rarity || "common");
-    }
-    powerChipEl.innerHTML = buildHeaderPowerStackMarkup(visiblePowerIds);
-    powerChipEl.classList.toggle("has-power", hasPower);
-    powerChipEl.setAttribute("aria-label", hasPower ? `${visiblePowerIds.length} current power${visiblePowerIds.length === 1 ? "" : "s"} details` : "No starting power selected");
+    const hasPower = getVisibleHeaderPowerIds(runPowerId).length > 0;
     setupHeaderPowerTooltip(powerChipEl, {
       enabled: hasPower && !!runPowerTooltipBody,
       title: runDeckKey === "black" ? "Black Deck" : `${runDeckName} Deck - Level ${runLevelNumber} Powers`,
@@ -1865,7 +1476,7 @@ function renderHeaderStatus() {
 }
 
 function getCheatDescription(cheat) {
-  // Saved/held items can contain older names or descriptions. Resolve current copy by stable ID.
+  // A save can still hold the old name or copy. Prefer the live entry by ID.
   const current = CHEATS.find(entry => entry.id === cheat?.id);
   return window.CHEAT_BALANCE_OVERRIDES?.[cheat?.id]?.description || current?.description ||
     CHEAT_DESCRIPTIONS?.[current?.name || cheat?.name] || cheat?.description || getText("game.noDescription");
@@ -1981,6 +1592,13 @@ function setupHeaderPowerTooltip(el, payload) {
 
   el.dataset.tooltipInit = "1";
   el.dataset.tooltipRole = "header-power";
+  el.addEventListener("focus", () => {
+    if (el.dataset.tooltipEnabled === "1") showTooltip(el.dataset.tooltipTitle, el.dataset.tooltipBody, el);
+  });
+  el.addEventListener("blur", clearHold);
+  el.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideCheatTooltip(true);
+  });
   el.dataset.tooltipEnabled = payload?.enabled ? "1" : "0";
   el.dataset.tooltipTitle = payload?.title || "";
   el.dataset.tooltipBody = payload?.description || "";
@@ -1993,7 +1611,7 @@ function getActiveEffectsTooltipPayload() {
   if (state.fiveAliveArmed) waiting.push("Five Alive: 5 locked, next wrong guess survives.");
   if (state.marginForErrorArmed) waiting.push("Margin For Error: wrong by 2 or less survives.");
   if (state.hotOrColdArmed) waiting.push("Margin Of Error: wrong by 3 or less survives.");
-  if (state.fuzzyLogicActive) waiting.push("Fuzzy Logic: wrong by exactly 1 survives for the rest of this run.");
+  if (state.fuzzyLogicActive) waiting.push("Fuzzy Logic saves every guess you miss by exactly 1 for the rest of this run.");
   if (state.stitchInTimeArmed) waiting.push("A Stitch In Time: next wrong guess survives.");
   if (state.sellYourSoulArmed) waiting.push("Sell Your Soul: wrong survives; safe guess loses held Cheats and Nudges.");
   if (state.godSaveKingArmed) waiting.push("God Save The King: King reveal saves a wrong guess.");
@@ -2161,127 +1779,25 @@ function setupCurrentCardEffectsTooltip(el, payload) {
   el.dataset.tooltipBody = payload?.description || "";
 }
 
-const CHEAT_ICON_BY_NAME = Object.freeze({
-  "Power Parity": "P3",
-  "Emergency Services": "999",
-  "Above 9?": "9↑",
-  "Below 5?": "5↓",
-  "5 or Under?": "5↓",
-  "Between 5 and 9?": "5–9",
-  "Is it an Ace?": "A?",
-  "Is it a King?": "K?",
-  "Ace ahead?": "A⋯",
-  "King ahead?": "K⋯",
-  "Number Remaining?": "#",
-  "Total of Next Two": "Σ2",
-  "Total of Next Three": "Σ3",
-  "Total Above 12?": "12↑",
-  "Total Above 20?": "20↑",
-  "Total Under 10?": "10↓",
-  "Total Under 15?": "15↓",
-  "Prime Ahead?": "ℙ",
-  "Product of Next Two": "∏2",
-  "Top Half / Bottom Half": "◐",
-  "Face Card Ahead?": "JQK",
-  "What is it Not?": "NOT",
-  "One of Next 2 Higher?": "2↑",
-  "One of Next 2 Lower?": "2↓",
-  "Higher of Next Two": "⇈",
-  "Lower of Next Two": "⇊",
-  "Next Card Parity": "⊕",
-  "Chance Higher": "%↑",
-  "Chance Lower": "%↓",
-  "Nudge +1": "⇧1",
-  "Nudge -1": "⇩1",
-  "Nudge +2": "⇧2",
-  "Nudge -2": "⇩2",
-  "Next Card Nudge Up": "↥",
-  "Next Card Nudge Down": "↧",
-  "Halve It": "½",
-  "Double Trouble": "2×",
-  "Odd One Out": "O!",
-  "Lucky 7": "7★",
-  "Five Alive": "5♥",
-  "6/7": "6⁄7",
-  "Twin Peek": "◉◉",
-  "Run Stopper": "⛔",
-  "Bang Average": "AVG",
-  "God Save The King": "♔",
-  "Banish It": "BAN",
-  "Jack Of All Trades": "J✦",
-  "Fortune Teller": "🔮",
-  "You Can Cheat A Cheater": "C²",
-  "Suits You, Sir": "♣♦",
-  "Cursed Shield": "⛨",
-  "The Higher The Better": "⇈!",
-  "The Lower The Better": "⇊!",
-  "Suited and Booted": "♠B",
-  "Always Bet On The Black": "♠♣",
-  "Red? Dead? Redemption": "♥♦",
-  "Margin Of Error": "±3",
-  "Fuzzy Logic": "±1",
-  "Corporate Icebreaker": "💬",
-  "Legends Ahead": "LA",
-  "Emergency Cord": "EC",
-  "Two's Company": "2C",
-  "Refund": "RF",
-  "Tear Corner": "◰",
-  "Swap": "⇄",
-  "+5 Energy": "⚡5",
-});
-
-function getCheatIcon(name) {
-  if (name === "Lucky Dip") return "LD";
-  if (name === "Split the Difference") return "DIFF";
-  if (name === "False Shuffle") return "FS";
-  if (name === "The River") return "RVR";
-  if (name === "Lucky 13") return "13";
-  if (name === "New Suits") return "NS";
-  if (name === "All In") return "ALL";
-  if (name === "Need The Nudge") return "N±";
-  if (name === "Nudge, Nudge") return "N2";
-  if (name === "Equals 11") return "=11";
-  if (name === "WL") return "W/L";
-  if (name === "Psycho") return "PSY";
-  if (name === "Royal Flush") return "RF";
-  if (name === "The Number Of The Beast") return "666";
-  if (name === "Jackpot") return "777";
-  if (name === "Higher, Higher, Higher") return "^^^";
-  if (name === "Back To Square One") return "A1";
-  if (name === "Flip That Frown") return "6/9";
-  if (name === "King For A Day") return "K";
-  if (name === "Reroll") return "RR";
-  if (name === "9 to 5") return "9-5";
-  if (name === "A Stitch In Time Saves...") return "9+";
-  if (name === "Catch-22") return "22";
-  if (name === "Sixth Sense") return "6?";
-  if (name === "One Life Left") return "♥1";
-  if (name === "Killer Queen") return "KQ";
-  if (name === "Enchant") return "EN";
-  return CHEAT_ICON_BY_NAME[name] || "✦";
-}
-
 function renderRestartButton() {
   const btn = document.getElementById("restart-btn");
   if (!btn) return;
 
+  if (isRevealConcealed()) {
+    btn.disabled = true;
+    return;
+  }
   const runIsActive = !state.gameOver && !!state.current;
   const hasStartedRun = !state.openingPreview && Array.isArray(state.deck) && state.deck.length > 0;
-  const runWasCompletelyCleared =
-    state.gameOver &&
-    typeof getRunScoreFromCorrectAnswers === "function" &&
-    getRunScoreFromCorrectAnswers(state.correctAnswers) >= 52;
+  const runWasCompletelyCleared = state.gameOver && state.deckCleared;
   if (state.saveScumPendingContinue && state.saveScumSnapshot) {
     btn.innerText = getText("action.reloadSave");
     btn.disabled = false;
     return;
   }
   if (state.runMode === "daily" && state.gameOver) {
-    const variantLabel = typeof getDailyVariantConfig === "function"
-      ? getDailyVariantConfig(state.dailyVariant).label || "Daily"
-      : "Daily";
-    btn.innerText = getText("game.dailyComplete", { variant: variantLabel });
-    btn.disabled = true;
+    btn.innerText = "View Daily results";
+    btn.disabled = false;
     return;
   }
 
@@ -2402,166 +1918,66 @@ function renderActivePowers() {
   `;
 }
 
+// These stickers follow the actual effects, including saves carried into
+// the next hand. The full list is always available by holding the card.
+function activeCardBadges() {
+  const effects = [
+    ["one_life_left", state.oneLifeLeftLives], ["insurance", state.insuranceLives],
+    ["cursed_shield", state.cursedShieldCharges || state.cursedShieldArmed], ["killer_queen", state.killerQueenLives],
+    ["lucky_7", state.lucky7Armed], ["five_alive", state.fiveAliveArmed], ["save_scum", state.saveScumArmed],
+    ["margin_of_error", state.hotOrColdArmed], ["suited_and_booted", state.suitedAndBootedArmed],
+    ["fuzzy_logic", state.fuzzyLogicActive],
+    ["always_bet_on_the_black", state.alwaysBetBlackArmed], ["red_dead_redemption", state.redDeadRedemptionArmed],
+    ["god_save_the_king", state.godSaveKingArmed], ["stitch_in_time_saves", state.stitchInTimeArmed],
+    ["sell_your_soul", state.sellYourSoulArmed], ["lucky_13", state.lucky13Armed],
+    ["suits_you_sir", state.suitsYouSirArmed], ["new_suits", state.newSuitsRemaining],
+    ["nine_dart_finish", state.nineDartRemaining || state.nineDartAutoCorrect],
+    ["konami_code", state.konamiPatternRemaining?.length || state.konamiAutoCorrectRemaining],
+    ["find_the_lady", state.findLadyArmed], ["cryogen", state.cryogenRemaining],
+    ["odd_one_out", state.oddOneOutArmed], ["equals_11", state.equals11Armed],
+    ["refund", state.refundArmed], ["legends_ahead", state.legendaryCheatOfferArmed],
+    ["six_seven", state.sixSevenArmed], ["catch_22", state.catch22Armed], ["blackjack", state.blackjackArmed],
+    ["diamond_geezer", state.diamondGeezerArmed], ["higher_higher_higher", state.higherHigherHigherRemaining],
+    ["psycho", state.psychoRemaining], ["you_can_cheat_a_cheater", state.cheatACheaterRemaining],
+    ["all_in", state.allInRemaining], ["wl", !!state.wlStage],
+    ["higher_the_better", state.forcedNextGuess === "higher"], ["lower_the_better", state.forcedNextGuess === "lower"],
+  ].filter(([, count]) => count > 0);
+  const latest = state.tableFeedback?.cue?.item;
+  const index = effects.findIndex(([id]) => id === latest);
+  if (index > 2) effects.unshift(...effects.splice(index, 1));
+  const visible = effects.slice(0, 3).map(([id, count]) => {
+    const name = id === "insurance" ? "Insurance" : CHEATS.find(c => c.id === id)?.name;
+    return `<span data-badge="${id}" aria-label="${escapeHtml(name)} × ${Number(count)}">
+      ${PipsItem.draw(id)}${count > 1 ? `<b>${count}</b>` : ""}
+    </span>`;
+  });
+  if (effects.length > 3) visible.push(`<span class="badge-more">+${effects.length - 3}</span>`);
+  return visible.join("");
+}
+
 function renderCardFaceMarkup(card, displayValue, isTemporarilyModified, includeTornCorner, options = {}) {
   if (isJokerCard(card)) {
-    return `
-      <div class="joker-artwork" data-artwork="jokers/${sanitizeRevealEffectId(card.jokerId || card.id)}"></div>
-      <div class="joker-card-name">${escapeHtml(getJokerName(card))}</div>
-      <div class="joker-card-copy">${escapeHtml(card.description || "Yellow hazard")}</div>
-    `;
+    return `<span class="joker-index">Joker</span>
+      ${PipsItem.draw(card.jokerId || card.id)}
+      <span class="joker-card-name">${escapeHtml(getJokerName(card))}</span>
+      <span class="joker-index">Joker</span>`;
   }
-  const showShieldBadge = !!options.showShieldBadge;
-  const lifeBadgeCount = Math.max(0, Number(options.lifeBadgeCount) || 0);
-  const insuranceBadgeCount = Math.max(0, Number(options.insuranceBadgeCount) || 0);
-  const shownRank = isTemporarilyModified ? valueToRank(displayValue) : card.rank;
-  const nudgeFromRank = Number.isFinite(options.nudgeFromValue)
-    ? valueToRank(options.nudgeFromValue)
-    : "";
-  const nudgeValueActive = !!nudgeFromRank && nudgeFromRank !== shownRank;
-  const isNewTheme = document.body.dataset.visuals === "new";
-  const minimalFacePreview = isNewTheme && !!options.minimalFacePreview && isFaceRank(shownRank);
-  const pipLayout = isNewTheme && !options.suppressPips ? getCardPipLayout(shownRank) : null;
-  const faceCardArt = isNewTheme ? getFaceCardImagePath(card, shownRank) : "";
-  const fullCardArt = isNewTheme ? getPlayingCardImagePath(card, shownRank, "LargeCards") : "";
-  const labelHtml = isNewTheme
-    ? fullCardArt
-      ? `<img class="card-art card-art-large" src="${fullCardArt}" alt="" aria-hidden="true" draggable="false">`
-      : `<div class="card-corner card-corner-tl"><span class="card-rank ${nudgeValueActive ? "card-nudge-new-rank" : ""}">${shownRank}</span>${minimalFacePreview ? "" : `<span class="card-suit" data-suit="${card.suit}" aria-hidden="true"></span>`}</div>${faceCardArt ? renderFaceCardArtMarkup(faceCardArt, shownRank, card.suit) : (minimalFacePreview ? "" : (pipLayout ? renderPipGridMarkup(card.suit, shownRank, pipLayout) : `<div class="card-center-suit" data-suit="${card.suit}" aria-hidden="true"></div>`))}<div class="card-corner card-corner-br" aria-hidden="true"><span class="card-rank ${nudgeValueActive ? "card-nudge-new-rank" : ""}">${shownRank}</span>${minimalFacePreview ? "" : `<span class="card-suit" data-suit="${card.suit}"></span>`}</div>`
-    : `<span class="card-face-label ${nudgeValueActive ? "card-nudge-new-label" : ""}">${shownRank}${card.suit}</span>`;
-  const nudgeOldRankHtml = nudgeValueActive
-    ? isNewTheme
-      ? `<span class="card-nudge-old-rank card-nudge-old-rank-tl">${nudgeFromRank}</span><span class="card-nudge-old-rank card-nudge-old-rank-br" aria-hidden="true">${nudgeFromRank}</span>`
-      : `<span class="card-nudge-old-label">${nudgeFromRank}${card.suit}</span>`
-    : "";
-  const enchantHtml = options.isEnchanted
-    ? '<span class="card-enchant-sparkles" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span>'
-    : "";
+  const rank = isTemporarilyModified ? valueToRank(displayValue) : card.rank;
+  const badges = options.badges || "";
+  const face = Pips.face(rank, card.suit);
   return `
-    ${labelHtml}
-    ${nudgeOldRankHtml}
-    ${enchantHtml}
-    ${isTemporarilyModified ? '<span class="card-temp-chip">TEMP</span>' : ""}
-    ${showShieldBadge ? '<span class="card-shield-badge" aria-label="Cursed Shield active" title="Cursed Shield active">🛡️</span>' : ""}
-    ${lifeBadgeCount > 0 ? `<span class="card-life-badge" aria-label="${lifeBadgeCount} ${lifeBadgeCount === 1 ? "life" : "lives"} left" title="${lifeBadgeCount} ${lifeBadgeCount === 1 ? "life" : "lives"} left"><span aria-hidden="true">♥</span>${lifeBadgeCount > 1 ? `<span class="card-life-count">${lifeBadgeCount}</span>` : ""}</span>` : ""}
-    ${insuranceBadgeCount > 0 ? `<span class="card-insurance-badge" aria-label="${insuranceBadgeCount} insurance ${insuranceBadgeCount === 1 ? "save" : "saves"} left" title="${insuranceBadgeCount} insurance ${insuranceBadgeCount === 1 ? "save" : "saves"} left"><span aria-hidden="true">!</span>${insuranceBadgeCount > 1 ? `<span class="card-life-count">${insuranceBadgeCount}</span>` : ""}</span>` : ""}
+    ${face || `<strong class="special-rank">${escapeHtml(String(rank))}${Pips.suitIcon(card.suit)}</strong>`}
+    ${options.isEnchanted ? Pips.icon("sparkle","card-enchant-sparkles") : ""}
+    ${isTemporarilyModified ? '<span class="card-temp-chip">This turn</span>' : ""}
+    ${badges ? `<div class="card-badges">${badges}</div>` : ""}
     ${includeTornCorner ? '<span class="tear-mark-face"></span>' : ""}
   `;
 }
 
-function applyCardBackCosmeticToElement(cardBackEl) {
-  if (!cardBackEl || typeof getSelectedCardBackCosmetic !== "function") return;
-  const cosmetic = getSelectedCardBackCosmetic();
-  cardBackEl.classList.remove(
-    "has-card-back-cosmetic",
-    "card-back-cosmetic-classic",
-    "card-back-cosmetic-midnight-stars",
-    "card-back-cosmetic-neon-table",
-    "card-back-cosmetic-royal-felt",
-    "card-back-cosmetic-oll-logo",
-    "card-back-cosmetic-muse-logo",
-    "card-back-cosmetic-rocco-birthday",
-  );
-  if (!cosmetic || cosmetic.id === "classic") {
-    cardBackEl.style.removeProperty("--card-back-cosmetic-image");
-    cardBackEl.style.setProperty(
-      "--card-back-image",
-      `url("${getCardBackImagePath(state.currentDeckKey || state.selectedDeckKey)}")`,
-    );
-    return;
-  }
-  cardBackEl.style.removeProperty("--card-back-image");
-  cardBackEl.classList.add("has-card-back-cosmetic");
-  if (cosmetic.previewClass) cardBackEl.classList.add(cosmetic.previewClass);
-  if (cosmetic.image) {
-    cardBackEl.style.setProperty("--card-back-cosmetic-image", `url("${cosmetic.image}")`);
-  } else {
-    cardBackEl.style.removeProperty("--card-back-cosmetic-image");
-  }
-}
-
-function isFaceRank(rank) {
-  return rank === "J" || rank === "Q" || rank === "K";
-}
-
-function getPlayingCardImagePath(card, shownRank = card?.rank, folder = "LargeCards") {
-  const suitName = {
-    "♣": "clubs",
-    "♦": "diamonds",
-    "♥": "hearts",
-    "♠": "spades",
-  }[card?.suit || ""];
-  const normalizedRank = String(shownRank || "").toLowerCase();
-  const rankName = {
-    a: "ace",
-    j: "jack",
-    q: "queen",
-    k: "king",
-  }[normalizedRank] || normalizedRank.padStart(2, "0");
-  if (folder === "PixelCards") {
-    const rankIndex = {
-      a: 1,
-      j: 11,
-      q: 12,
-      k: 13,
-    }[normalizedRank] || Number.parseInt(normalizedRank, 10);
-    const suitOffset = {
-      hearts: 0,
-      spades: 14,
-      diamonds: 28,
-      clubs: 42,
-    }[suitName];
-    if (!Number.isInteger(rankIndex) || rankIndex < 1 || rankIndex > 13 || suitOffset === undefined) return "";
-    return `images/PixelCards/${String(suitOffset + rankIndex).padStart(2, "0")}_kerenel_Cards.png`;
-  }
-  return suitName && rankName ? `images/${folder}/${suitName}_${rankName}.png` : "";
-}
-
-function getFaceCardImagePath(card, shownRank) {
-  const rankName = {
-    J: "jack",
-    Q: "queen",
-    K: "king",
-  }[String(shownRank || "").toUpperCase()];
-  const suitName = {
-    "♣": "clubs",
-    "♦": "diamonds",
-    "♥": "hearts",
-    "♠": "spades",
-  }[card?.suit || ""];
-  return rankName && suitName ? `images/face_cards/${rankName}_${suitName}.png` : "";
-}
-
-function renderFaceCardArtMarkup(src, rank, suit) {
-  return `<img class="card-court-art" src="${src}" alt="" data-rank="${rank}" data-suit="${suit}" aria-hidden="true" draggable="false">`;
-}
-
-function getCardPipLayout(rank) {
-  const layouts = {
-    A: [{ pos: "c", large: true }],
-    "2": [{ pos: "tc" }, { pos: "bc", invert: true }],
-    "3": [{ pos: "tc" }, { pos: "c" }, { pos: "bc", invert: true }],
-    "4": [{ pos: "tl" }, { pos: "tr" }, { pos: "bl", invert: true }, { pos: "br", invert: true }],
-    "5": [{ pos: "tl" }, { pos: "tr" }, { pos: "c" }, { pos: "bl", invert: true }, { pos: "br", invert: true }],
-    "6": [{ pos: "tl" }, { pos: "ml" }, { pos: "bl", invert: true }, { pos: "tr" }, { pos: "mr" }, { pos: "br", invert: true }],
-    "7": [{ pos: "tl" }, { pos: "tr" }, { pos: "uc" }, { pos: "ml" }, { pos: "mr" }, { pos: "bl", invert: true }, { pos: "br", invert: true }],
-    "8": [{ pos: "tl" }, { pos: "uml" }, { pos: "lml", invert: true }, { pos: "bl", invert: true }, { pos: "tr" }, { pos: "umr" }, { pos: "lmr", invert: true }, { pos: "br", invert: true }],
-    "9": [{ pos: "tl" }, { pos: "uml" }, { pos: "lml", invert: true }, { pos: "bl", invert: true }, { pos: "tr" }, { pos: "umr" }, { pos: "lmr", invert: true }, { pos: "br", invert: true }, { pos: "c" }],
-    "10": [{ pos: "tl" }, { pos: "tr" }, { pos: "uc" }, { pos: "uml" }, { pos: "umr" }, { pos: "lml", invert: true }, { pos: "lmr", invert: true }, { pos: "lc", invert: true }, { pos: "bl", invert: true }, { pos: "br", invert: true }],
-  };
-  return layouts[String(rank || "").toUpperCase()] || null;
-}
-
-function renderPipGridMarkup(suit, rank, layout) {
-  const pips = layout.map((pip) => {
-    const classes = [
-      "card-pip",
-      `card-pip-${pip.pos}`,
-      pip.invert ? "card-pip-invert" : "",
-      pip.large ? "card-pip-large" : "",
-    ].filter(Boolean).join(" ");
-    return `<span class="${classes}" data-suit="${suit}" aria-hidden="true"></span>`;
-  }).join("");
-  return `<div class="card-pip-grid card-pip-grid-${String(rank || "").toLowerCase()}" aria-hidden="true">${pips}</div>`;
+function applyCardBackCosmeticToElement(el, cosmetic = getSelectedCardBackCosmetic()) {
+  el.innerHTML = PipsBack.render(cosmetic);
+  el.style.setProperty("--back", PipsBack.palette[cosmetic.id] || "#dcedf5");
+  el.dataset.design = cosmetic.id;
 }
 
 function renderBlankSpaceFaceMarkup(displayValue) {
@@ -2592,6 +2008,7 @@ function renderCurrentCard() {
   if (!cardToRender) {
     currentCardEl.className = `card-empty-slot${getPreservedTutorialFocusClass(currentCardEl)}`.trim();
     currentCardEl.innerHTML = "";
+    currentCardEl.removeAttribute("aria-label");
     setupCurrentCardEffectsTooltip(currentCardEl, { enabled: false });
     currentValueEl.innerText = "";
     return;
@@ -2631,10 +2048,10 @@ function renderCurrentCard() {
     isTemporarilyModified,
     backStatus.tornCorner,
     {
-      showShieldBadge: (Number(state.cursedShieldCharges) || 0) > 0 || !!state.cursedShieldArmed,
-      lifeBadgeCount: state.oneLifeLeftLives || 0,
-      insuranceBadgeCount: state.insuranceLives || 0,
-      nudgeFromValue: nudgeAnimation?.fromValue,
+      // Keep the old charges visible until the reveal spends them.
+      badges: isRevealConcealed()
+        ? currentCardEl.querySelector(".card-badges")?.innerHTML
+        : activeCardBadges(),
       isEnchanted: isEnchantedCard,
     }
   );
@@ -2645,7 +2062,7 @@ function renderCurrentCard() {
     "aria-label",
     isJokerCard(cardToRender)
       ? `${describeCard(cardToRender)}. Hold to view Joker effect.`
-      : `${describeCard(cardToRender)}. Hold to view active effects.`
+      : `${valueToRank(displayedEffectiveValue)}${cardToRender.suit}. Hold to view active effects.`
   );
 
   currentValueEl.innerText = "";
@@ -2739,18 +2156,20 @@ function renderNudgeControls() {
 
   if (!upBtn || !downBtn || !upCountEl || !downCountEl) return;
 
-  const upCount = state.nudgeUpCharges || 0;
-  const downCount = state.nudgeDownCharges || 0;
-
-  upCountEl.innerText = String(upCount);
-  downCountEl.innerText = String(downCount);
-  upBtn.setAttribute("aria-label", `${getText("game.nudgeUp")}, ${upCount} ${getText("game.charges")}`);
-  downBtn.setAttribute("aria-label", `${getText("game.nudgeDown")}, ${downCount} ${getText("game.charges")}`);
+  if (!isRevealConcealed()) {
+    const upCount = state.nudgeUpCharges || 0;
+    const downCount = state.nudgeDownCharges || 0;
+    upCountEl.innerText = String(upCount);
+    downCountEl.innerText = String(downCount);
+    upBtn.setAttribute("aria-label", `${getText("game.nudgeUp")}, ${upCount} ${getText("game.charges")}`);
+    downBtn.setAttribute("aria-label", `${getText("game.nudgeDown")}, ${downCount} ${getText("game.charges")}`);
+  }
 
   const isBlocked =
     state.gameOver ||
     !state.current ||
     !!state.pendingRevealAnimation ||
+    !!state.cheatChoiceAnimating ||
     state.pendingCheatOptions.length > 0 ||
     state.pendingPowerOptions.length > 0 ||
     (state.psychoRemaining || 0) > 0 ||
@@ -2761,6 +2180,10 @@ function renderNudgeControls() {
   upBtn.classList.toggle("keep-bright", revealLocked);
   downBtn.classList.toggle("keep-bright", revealLocked);
   if (cheatsPanel) {
+    if (!upBtn.querySelector(".pip-icon")) {
+      upBtn.querySelector(".nudge-symbol").innerHTML = Pips.icon("plus");
+      downBtn.querySelector(".nudge-symbol").innerHTML = Pips.icon("minus");
+    }
     cheatsPanel.classList.toggle("nudge-order-up-down", loadNudgeButtonOrder() === "up-down");
   }
 
@@ -2770,9 +2193,10 @@ function renderNudgeControls() {
 
 function renderFaceDownDeck() {
   const deckEl = document.getElementById("face-down-deck");
-  const remainingValueEl = document.getElementById("cards-remaining-value");
+  const remainingValueEl = isRevealConcealed() ? null : document.getElementById("cards-remaining-value");
 
   if (!deckEl) return;
+  deckEl.removeAttribute("aria-label");
 
   if (!state.pendingRevealAnimation) {
     setRevealOverlayHidden(true);
@@ -2794,6 +2218,7 @@ function renderFaceDownDeck() {
   const gameOverCards = state.gameOver ? state.gameOverDisplayCards : null;
   if (gameOverCards?.rightCard && !state.pendingRevealAnimation) {
     const revealCard = gameOverCards.rightCard;
+    deckEl.setAttribute("aria-label", describeCard(revealCard));
     const revealStatus = getCardBackStatus(revealCard.id);
     const storedTemporaryValue = typeof getTemporaryCardValue === "function"
       ? getTemporaryCardValue(revealCard)
@@ -2833,6 +2258,13 @@ function renderFaceDownDeck() {
   if (!next) {
     deckEl.className = `card-empty-slot${getPreservedTutorialFocusClass(deckEl)}`.trim();
     deckEl.innerHTML = "";
+    if (state.deckCleared && !state.pendingRevealAnimation) {
+      const prizeId = state.currentDeckKey === "black" ? "eclipse" : "crowned";
+      const prize = getCardBackCosmeticById(prizeId);
+      deckEl.className = "card-back victory-prize";
+      applyCardBackCosmeticToElement(deckEl, prize);
+      deckEl.setAttribute("aria-label", prize.name + " card back");
+    }
     deckEl.removeAttribute("data-back-color");
     deckEl.classList.remove("has-deck-stats-tooltip");
     setupDeckStatsTooltip(deckEl, {
@@ -2860,9 +2292,6 @@ function renderFaceDownDeck() {
     : shouldShowDeckStatsInline
       ? `card-face red card-stats-face ${backStatus.tornCorner ? "torn-corner-back" : ""}${tutorialFocusClass}`.trim()
       : `card-back card-back-${backColor} ${backStatus.tornCorner ? "torn-corner" : ""}${tutorialFocusClass}`.trim();
-  if (!blankSpaceActive && !shouldShowDeckStatsInline) {
-    applyCardBackCosmeticToElement(deckEl);
-  }
   if (blankSpaceActive) {
     deckEl.removeAttribute("data-back-color");
   } else {
@@ -2873,10 +2302,7 @@ function renderFaceDownDeck() {
   if (blankSpaceActive) {
     deckEl.innerHTML = renderBlankSpaceFaceMarkup(getUpcomingCheatValue(1));
   } else if (!shouldShowDeckStatsInline) {
-    const symbol = document.createElement("div");
-    symbol.className = "card-back-symbol";
-    symbol.innerText = "🂠";
-    deckEl.appendChild(symbol);
+    applyCardBackCosmeticToElement(deckEl);
     const temporaryMark = state.temporaryCardBackMarks?.[next.id] || "";
     if (temporaryMark) {
       const mark = document.createElement("div");
@@ -2953,8 +2379,10 @@ function renderButtons() {
   const lowerBtn = document.getElementById("lower-btn");
   if (!controls || !restartBtn || !higherBtn || !lowerBtn) return;
 
-  higherBtn.innerText = getText("action.higher");
-  lowerBtn.innerText = getText("action.lower");
+  if (!higherBtn.querySelector("svg")) {
+    higherBtn.innerHTML = Pips.icon("arrow") + escapeHtml(getText("action.higher"));
+    lowerBtn.innerHTML = Pips.icon("arrow","down") + escapeHtml(getText("action.lower"));
+  }
 
   const showingChoiceModal = state.pendingPowerOptions.length > 0 || state.pendingCheatOptions.length > 0;
   const revealInFlight = !!state.pendingRevealAnimation;
@@ -2967,6 +2395,7 @@ function renderButtons() {
   controls.style.display = "";
   controls.classList.toggle("is-modal-hidden", hideControls);
   controls.classList.toggle("controls-single", showRestartButton);
+  document.getElementById("game")?.classList.toggle("round-finished", showRestartButton && state.gameOver);
   controls.classList.toggle("button-order-higher-lower", loadGuessButtonOrder() === "higher-lower");
 
   restartBtn.hidden = !showRestartButton;
@@ -2992,7 +2421,7 @@ function renderButtons() {
   const tutorialGuidedGuessActive = typeof window.tutorialController?.isGuidedGuessStep === "function"
     ? window.tutorialController.isGuidedGuessStep()
     : false;
-  const isPause = !!state.pauseForCheat;
+  const isPause = !!state.cheatChoiceAnimating || !!state.pauseForCheat || !!state.currentNudgeAnimation?.showFromValue;
 
   if (tutorialGuidedGuessActive) {
     const forceDisabled =
@@ -3024,7 +2453,7 @@ function renderButtons() {
 function renderLocalizedStaticText() {
   const runLogBtn = document.getElementById("run-log-btn");
   if (runLogBtn) {
-    runLogBtn.innerText = getText("action.log");
+    runLogBtn.innerHTML = Pips.icon("log") + escapeHtml(getText("action.log"));
     runLogBtn.setAttribute("aria-label", getText("action.log"));
   }
 }
@@ -3043,14 +2472,10 @@ function renderHandCard() {
   handEl.className = isRed(state.handCard) ? "red" : "black";
 }
 
-function buildCheatButtonMarkup(title, iconGlyph, count = 0, countLabel = "", artworkId = "") {
-  const cheatId = artworkId || CHEATS.find(cheat => cheat.name === title)?.id;
-  return `
-    <div class="cheat-icon" ${cheatId ? `data-artwork="cheats/${cheatId}"` : ""}>${iconGlyph}</div>
-    <div class="cheat-name">${title}</div>
-    <div class="cheat-count-label" ${countLabel ? "" : "hidden"}>${countLabel}</div>
-    <div class="cheat-stack-count" ${count > 1 && !countLabel ? "" : "hidden"}>x${count}</div>
-  `;
+function buildCheatButtonMarkup(cheat, count = 0) {
+  return `<span class="cheat-icon">${PipsItem.draw(cheat.id)}</span>
+    <span class="cheat-name">${escapeHtml(cheat.name)}</span>
+    ${count > 1 ? `<span class="cheat-stack-count">${count}</span>` : ""}`;
 }
 
 function shouldConsumeCheatAfterUse(cheat, result) {
@@ -3102,41 +2527,44 @@ function hidePowerChoiceFlyout() {
   }
 }
 
-function buildPowerChoiceShieldMarkup(power) {
-  return `
-    ${POWER_SHIELD_SVG}
-    <div class="choice-top">
-      <div class="choice-name">${power.name}</div>
-      <div class="choice-rarity">${getPowerRarityLabel(power)}</div>
-    </div>
-    <div class="choice-bottom">
-      <div class="choice-icon" data-artwork="powers/${power.id}">${getPowerIcon(power.id)}</div>
-    </div>
-  `;
+function isNewFind(type, id) {
+  return !getCollectedItemIds(type).has(id);
 }
 
-function renderCheatChoiceInfo(infoEl, cheat, promptText = "") {
-  if (!infoEl) return;
+// Offers are counted before the picker opens. A first sighting and a first
+// addition to the album can happen on different runs.
+function newOfferBadge(type, id) {
+  if (getItemUsageStat(type, id).offered > 1 || !isNewFind(type, id)) return "";
+  return '<span class="choice-new">New</span>';
+}
 
+function buildPowerChoiceMarkup(power) {
+  return `${newOfferBadge("power", power.id)}<span class="choice-icon">${PipsItem.draw(power.id)}</span>
+    <span class="choice-top">
+      <span class="choice-rarity rarity-${power.rarity || "common"}">${getPowerRarityLabel(power)}</span>
+      <span class="choice-name">${escapeHtml(power.name)}</span>
+    </span>`;
+}
+
+function renderCheatChoiceInfo(infoEl, cheat) {
   if (!cheat) {
-    infoEl.innerHTML = `<div class="cheat-choice-info-copy">${promptText || "Tap a cheat to read the description."}</div>`;
+    delete infoEl.dataset.cheatId;
+    infoEl.replaceChildren();
     return;
   }
-
-  const rarityLabel = getCheatChoiceRarityLabel(cheat);
-  const rarityClass = `rarity-${cheat?.rarity || "common"}`;
+  if (infoEl.dataset.cheatId === cheat.id) return;
+  infoEl.dataset.cheatId = cheat.id;
   infoEl.innerHTML = `
-    <div class="cheat-choice-info-title">${cheat.name}</div>
-    <div class="cheat-choice-info-rarity ${rarityClass}">${rarityLabel}</div>
-    <div class="cheat-choice-info-copy">${getCheatDescription(cheat)}</div>
-    <div class="cheat-choice-info-hint">Tap again to select</div>
-  `;
+    <div class="cheat-choice-info-rarity rarity-${cheat.rarity || "common"}">
+      ${getCheatChoiceRarityLabel(cheat)}
+    </div>
+    <div class="cheat-feature">${Pips.icon("sparkle","glint")}${PipsItem.draw(cheat.id)}${Pips.icon("sparkle","shine")}</div>
+    <h2>${escapeHtml(cheat.name)}</h2>
+    <p class="cheat-choice-info-copy">${escapeHtml(getCheatDescription(cheat))}</p>
+    <button type="button" id="collect-cheat-btn" class="primary-btn">Collect</button>`;
 }
 
 function completeCheatChoiceSelectionAnimation(followup) {
-  if (state.cheatChoiceAnimating?.targetEntryId) {
-    suppressNextCheatEntryIntroId = state.cheatChoiceAnimating.targetEntryId;
-  }
   hideCheatChoiceFlyout();
   clearPendingCheatChoiceTimer();
   state.cheatChoiceAnimating = null;
@@ -3153,6 +2581,11 @@ function beginCheatChoiceSelection(index, buttonEl) {
   const cheat = state.pendingCheatOptions[index];
   if (!cheat || !buttonEl || state.cheatChoiceAnimating) return;
 
+  if (shouldUseReducedEffects()) {
+    pickCheatFromChoice(index);
+    flushPendingExperienceBonusesIfReady();
+    return;
+  }
   const choiceCards = Array.from(document.querySelectorAll("#cheat-choice-list .cheat-choice-card"));
   choiceCards.forEach((el) => {
     el.style.animation = "none";
@@ -3164,10 +2597,13 @@ function beginCheatChoiceSelection(index, buttonEl) {
   void buttonEl.offsetWidth;
 
   const optionsSnapshot = state.pendingCheatOptions.map((option) => ({ ...option }));
-  const sourceRect = buttonEl.getBoundingClientRect();
+  const icon = document.querySelector(".cheat-feature") || buttonEl;
+  const prize = cheat.id === "green_energy_boost" ? null : PipsFX.find(icon, cheat, "Cheat", isNewFind("cheat", cheat.id));
+  const sourceRect = prize?.placement || icon.getBoundingClientRect();
   const selectionResult = pickCheatFromChoice(index, { deferFollowup: true, suppressRender: true });
 
   if (cheat.id === "green_energy_boost") {
+    PipsFX.burst(document.getElementById("header-energy-metric"), "streak", "gold");
     hideCheatChoiceFlyout();
     clearPendingCheatChoiceTimer();
     state.cheatChoiceAnimating = null;
@@ -3185,6 +2621,7 @@ function beginCheatChoiceSelection(index, buttonEl) {
   }
 
   state.cheatChoiceAnimating = {
+    closeMs: prize?.duration,
     stage: "closing",
     started: false,
     selectedIndex: index,
@@ -3223,6 +2660,12 @@ function beginPowerChoiceSelection(index, buttonEl) {
   const power = state.pendingPowerOptions[index];
   if (!power || !buttonEl || state.powerChoiceAnimating) return;
 
+  if (shouldUseReducedEffects()) {
+    pickPowerFromChoice(index);
+    window.appShellRefreshTopBar?.();
+    flushPendingExperienceBonusesIfReady();
+    return;
+  }
   const optionEls = Array.from(document.querySelectorAll("#power-choice-list .power-choice-option"));
   optionEls.forEach((el) => {
     el.style.animation = "none";
@@ -3233,8 +2676,11 @@ function beginPowerChoiceSelection(index, buttonEl) {
   });
   void buttonEl.offsetWidth;
 
-  const sourceRect = buttonEl.getBoundingClientRect();
+  const icon = buttonEl.querySelector(".choice-icon") || buttonEl;
+  const prize = PipsFX.find(icon, power, "Power", isNewFind("power", power.id));
+  const sourceRect = prize?.placement || icon.getBoundingClientRect();
   state.powerChoiceAnimating = {
+    closeMs: prize?.duration,
     stage: "closing",
     started: false,
     selectedIndex: index,
@@ -3296,12 +2742,13 @@ function completePowerChoiceSelectionAnimation() {
   window.setTimeout(flushPendingExperienceBonusesIfReady, 80);
 }
 
-function getPowerChoiceFlightTargetRect(targetEl, targetShieldEl) {
+function getPowerChoiceFlightTargetRect(powerId = "") {
   const shellSlotEl = document.getElementById("top-crowns");
   if (shellSlotEl && shellSlotEl.classList.contains("is-power-stack")) {
     const wasHidden = shellSlotEl.hidden;
     if (wasHidden) shellSlotEl.hidden = false;
     const shellTargetEl =
+      (powerId && shellSlotEl.querySelector('[data-power-id="' + CSS.escape(powerId) + '"]')) ||
       shellSlotEl.querySelector(".top-power-stack-item.pending-power-target") ||
       shellSlotEl.querySelector(".top-power-stack-item:last-child") ||
       shellSlotEl.querySelector(".top-power-stack");
@@ -3312,7 +2759,7 @@ function getPowerChoiceFlightTargetRect(targetEl, targetShieldEl) {
     }
   }
 
-  return (targetShieldEl || targetEl)?.getBoundingClientRect() || null;
+  return null;
 }
 
 function easeOutCubic(t) {
@@ -3344,7 +2791,6 @@ function animatePowerChoiceFlyoutToTarget(flyoutEl, animation, sourceRect, targe
     flyoutEl.style.top = `${centerY - (height / 2)}px`;
     flyoutEl.style.setProperty("--flyout-width", `${width}px`);
     flyoutEl.style.setProperty("--flyout-height", `${height}px`);
-    flyoutEl.style.setProperty("--flight-glyph-size", `${Math.max(10, height * 0.26)}px`);
   }
 
   applyFrame(0);
@@ -3354,6 +2800,7 @@ function animatePowerChoiceFlyoutToTarget(flyoutEl, animation, sourceRect, targe
     applyFrame(progress);
     if (progress >= 1) {
       powerChoiceAnimationFrame = 0;
+      PipsFX.burst(targetRect,"ping","gold");
       completePowerChoiceSelectionAnimation();
       return;
     }
@@ -3380,20 +2827,19 @@ function playPendingPowerChoiceAnimation() {
       state.powerChoiceAnimating.stage = "flying";
       state.powerChoiceAnimating.started = false;
       render();
-    }, POWER_CHOICE_CLOSE_MS);
+    }, animation.closeMs || POWER_CHOICE_CLOSE_MS);
     return;
   }
 
   if (animation.stage !== "flying" || animation.started) return;
 
   const flyoutEl = document.getElementById("power-choice-flyout");
-  const targetEl = document.getElementById("header-power-chip");
-  const targetShieldEl = targetEl?.querySelector(".header-power-stack") || targetEl?.querySelector(".power-shield-svg");
-  if (typeof window.appShellRefreshTopBar === "function") {
-    window.appShellRefreshTopBar();
+  window.appShellRefreshTopBar?.();
+  const targetRect = getPowerChoiceFlightTargetRect(animation.power?.id);
+  if (!flyoutEl || !targetRect || !animation.power) {
+    completePowerChoiceSelectionAnimation();
+    return;
   }
-  const targetRect = getPowerChoiceFlightTargetRect(targetEl, targetShieldEl);
-  if (!flyoutEl || !targetRect || !animation.power) return;
 
   animation.started = true;
   clearPendingPowerChoiceTimer();
@@ -3405,11 +2851,8 @@ function playPendingPowerChoiceAnimation() {
   }
 
   const rarity = animation.power.rarity || "common";
-  flyoutEl.className = `power-choice-flyout power-shield-flight ${rarity}`;
-  flyoutEl.innerHTML = `
-    ${POWER_SHIELD_SVG}
-    <span class="header-power-stack-glyph" data-artwork="powers/${animation.power.id}">${getPowerIcon(animation.power.id)}</span>
-  `;
+  flyoutEl.className = `power-choice-flyout ${rarity}`;
+  flyoutEl.innerHTML = PipsItem.draw(animation.power.id);
   flyoutEl.setAttribute("aria-hidden", "true");
 
   const source = animation.sourceRect;
@@ -3417,7 +2860,6 @@ function playPendingPowerChoiceAnimation() {
   flyoutEl.style.top = `${source.top}px`;
   flyoutEl.style.setProperty("--flyout-width", `${source.width}px`);
   flyoutEl.style.setProperty("--flyout-height", `${source.height}px`);
-  flyoutEl.style.setProperty("--flight-glyph-size", `${Math.max(10, source.height * 0.26)}px`);
   flyoutEl.style.opacity = "1";
   flyoutEl.style.transform = "none";
   flyoutEl.classList.remove("is-moving");
@@ -3442,7 +2884,7 @@ function playPendingCheatChoiceAnimation() {
       state.cheatChoiceAnimating.stage = "flying";
       state.cheatChoiceAnimating.started = false;
       render();
-    }, CHEAT_CHOICE_CLOSE_MS);
+    }, animation.closeMs || CHEAT_CHOICE_CLOSE_MS);
     return;
   }
 
@@ -3456,15 +2898,8 @@ function playPendingCheatChoiceAnimation() {
   clearPendingCheatChoiceTimer();
 
   const rarity = animation.cheat?.rarity || "common";
-  const title = animation.cheat?.name || "Cheat";
-  const iconGlyph = getCheatIcon(title);
-  const extraClass = animation.cheat?.id === "nudge_up" || animation.cheat?.id === "nudge_down"
-    ? " nudge-cheat-button"
-    : "";
-
-  flyoutEl.className = `cheat-choice-flyout cheat-button ${rarity}${extraClass}`;
-  flyoutEl.dataset.longName = title.length > 20 ? "true" : "false";
-  flyoutEl.innerHTML = buildCheatButtonMarkup(title, iconGlyph, 0, "", animation.cheat?.id);
+  flyoutEl.className = `cheat-choice-flyout ${rarity}`;
+  flyoutEl.innerHTML = PipsItem.draw(animation.cheat.id);
   flyoutEl.setAttribute("aria-hidden", "true");
 
   const source = animation.sourceRect;
@@ -3498,6 +2933,7 @@ function playPendingCheatChoiceAnimation() {
       flyoutEl.style.transform = `translate3d(${targetLeft - source.left}px, ${targetTop - source.top}px, 0) scale(${targetScale})`;
 
       cheatChoiceAnimationTimer = setTimeout(() => {
+        PipsFX.burst(targetRect,"ping","gold");
         completeCheatChoiceSelectionAnimation(animation.followup);
       }, CHEAT_CHOICE_FLY_MS + 20);
     });
@@ -3525,39 +2961,6 @@ function renderCheats() {
   const groupedEntries = [];
   const groupedCheats = new Map();
 
-  const nudgeUpCount = Math.max(0, Number(state.nudgeUpCharges) || 0);
-  const nudgeDownCount = Math.max(0, Number(state.nudgeDownCharges) || 0);
-
-  if (false && nudgeDownCount > 0) {
-    groupedEntries.push({
-      kind: "nudge",
-      id: "nudge_down",
-      count: nudgeDownCount,
-      direction: "down",
-      icon: "↓",
-      name: "Nudge -1",
-      rarity: "common",
-      description: isGreenDeckRun()
-        ? "Shift the current card down by 1. Costs 1 energy."
-        : "Shift the current card down by 1."
-    });
-  }
-
-  if (false && nudgeUpCount > 0) {
-    groupedEntries.push({
-      kind: "nudge",
-      id: "nudge_up",
-      count: nudgeUpCount,
-      direction: "up",
-      icon: "↑",
-      name: "Nudge +1",
-      rarity: "common",
-      description: isGreenDeckRun()
-        ? "Shift the current card up by 1. Costs 1 energy."
-        : "Shift the current card up by 1."
-    });
-  }
-
   state.cheats
     .filter((cheat) => cheat.id !== "nudge_up" && cheat.id !== "nudge_down")
     .forEach((cheat) => {
@@ -3568,7 +2971,6 @@ function renderCheats() {
       }
 
       groupedCheats.set(cheat.id, {
-        kind: "cheat",
         id: cheat.id,
         count: 1,
         cheat,
@@ -3580,32 +2982,25 @@ function renderCheats() {
 
   if (!groupedEntries.length) {
     appendCheatSlots(cheatList, 0);
+    updateCheatOverflowIndicators();
     if (!state.cheatChoiceAnimating) {
       lastRenderedCheatCounts = currentCheatCounts;
-      suppressNextCheatEntryIntroId = "";
     }
     return;
   }
 
   groupedEntries.forEach((entry) => {
     const btn = document.createElement("button");
-    const rarity = entry.kind === "cheat" ? (entry.cheat.rarity || "common") : entry.rarity;
-    const title = entry.kind === "cheat" ? entry.cheat.name : entry.name;
-    const iconGlyph = entry.kind === "cheat" ? getCheatIcon(entry.cheat.name) : entry.icon;
-    const tooltipBody = entry.kind === "cheat" ? getCheatDescription(entry.cheat) : entry.description;
+    const { name: title, rarity = "common" } = entry.cheat;
+    const tooltipBody = getCheatDescription(entry.cheat);
     const tutorialCheatUseBlocked = typeof window.isTutorialBlockingCheatUse === "function"
       ? window.isTutorialBlockingCheatUse()
       : false;
-    btn.className = `cheat-button ${rarity}${entry.kind === "nudge" ? " nudge-cheat-button" : ""}`;
+    btn.className = `cheat-button ${rarity}`;
     btn.dataset.cheatEntryId = entry.id;
-    btn.dataset.longName = title.length > 20 ? "true" : "false";
     btn.disabled = tutorialCheatUseBlocked;
     const previousCount = lastRenderedCheatCounts.get(entry.id) || 0;
-    const isFreshAward = previousCount <= 0 && entry.kind === "nudge" && suppressNextCheatEntryIntroId !== entry.id;
     const shouldPulseCount = previousCount > 0 && entry.count > previousCount && entry.count > 1;
-    if (!state.cheatChoiceAnimating && isFreshAward) {
-      btn.classList.add("is-awarded-new");
-    }
     if (!state.cheatChoiceAnimating && shouldPulseCount) {
       btn.classList.add("has-count-pulse");
     }
@@ -3613,10 +3008,8 @@ function renderCheats() {
       btn.classList.add("is-receive-target-hidden");
     }
 
-    const countLabel = entry.kind === "nudge"
-      ? `${entry.count} ${entry.count === 1 ? "charge" : "charges"}`
-      : "";
-    btn.innerHTML = buildCheatButtonMarkup(title, iconGlyph, entry.count, countLabel, entry.cheat?.id);
+    btn.innerHTML = buildCheatButtonMarkup(entry.cheat, entry.count);
+    btn.setAttribute("aria-label", `${title}. ${tooltipBody}`);
 
     let holdTimer = null;
     let held = false;
@@ -3652,6 +3045,13 @@ function renderCheats() {
       }
     };
 
+    btn.onpointerenter = event => {
+      if (event.pointerType === "mouse" && canUseHoverTooltips()) showCheatTooltip(entry.cheat, btn);
+    };
+    btn.onfocus = () => {
+      if (btn.matches(":focus-visible")) showCheatTooltip(entry.cheat, btn);
+    };
+    btn.onblur = () => hideCheatTooltip(true);
     btn.onclick = () => {
       if (held) return;
       hideCheatTooltip(true);
@@ -3660,7 +3060,7 @@ function renderCheats() {
         renderMessage();
         return;
       }
-      if (state.gameOver || state.pendingRevealAnimation || state.pendingCheatOptions.length || state.pendingPowerOptions.length) return;
+      if (state.gameOver || state.pendingRevealAnimation || state.cheatChoiceAnimating || state.pendingCheatOptions.length || state.pendingPowerOptions.length) return;
       if (state.sixSevenArmed) {
         state.message = "6/7 is armed — no other cheats or nudges can be used on this card.";
         render();
@@ -3680,113 +3080,117 @@ function renderCheats() {
       if (now < cheatUseLockedUntil) return;
       cheatUseLockedUntil = now + CHEAT_USE_BUFFER_MS;
 
-      const useAfterOptionalDismiss = (action, shouldDiminish, shouldPulse = true) => {
-        if (!shouldPulse) {
-          action();
-          return;
-        }
-        btn.classList.add(shouldDiminish ? "is-consuming" : "is-click-pulsing");
-        btn.disabled = true;
-        setTimeout(action, shouldDiminish ? 280 : 180);
+      // Commit the play immediately. Its animation can never spend a Cheat
+      // on a later card if the player guesses again during the flight.
+      const before = {
+        card: describeCard(state.current),
+        rank: valueToRank(getCurrentEffectiveValue()),
+        source: btn.getBoundingClientRect(),
       };
-
-      if (entry.kind === "nudge") {
-        const canAnimateNudge = typeof canUseNudge === "function" && canUseNudge(entry.direction);
-        useAfterOptionalDismiss(() => useNudgeCharge(entry.direction), entry.count <= 1 && canAnimateNudge, canAnimateNudge);
-        return;
+      const result = entry.cheat.use();
+      if (typeof recordItemUsageStat === "function") {
+        recordItemUsageStat("cheat", entry.cheat.id, "used");
+        if (result && !/^No effect/i.test(String(result))) {
+          recordItemUsageStat("cheat", entry.cheat.id, "success");
+        }
       }
-
-      const useCheat = () => {
-        const result = entry.cheat.use();
-        if (typeof recordItemUsageStat === "function") {
-          recordItemUsageStat("cheat", entry.cheat.id, "used");
-          if (result && !/^No effect/i.test(String(result))) {
-            recordItemUsageStat("cheat", entry.cheat.id, "success");
-          }
+      const didConsume = shouldConsumeCheatAfterUse(entry.cheat, result);
+      const cheatersProsperText = typeof awardCheatersProsperCheatUse === "function"
+        ? awardCheatersProsperCheatUse(didConsume)
+        : "";
+      const cue = PipsFeedback.cheat(entry.cheat, result, didConsume, before);
+      if (!shouldUseReducedEffects() && (cue.effect === "swap" || cue.effect === "burn")) {
+        const id = cue.effect === "swap" ? "current-card" : "face-down-deck";
+        before.outgoing = document.getElementById(id).cloneNode(true);
+        before.outgoing.removeAttribute("id");
+        before.outgoing.querySelector(".card-badges")?.remove();
+      }
+      state.message = `${result || cue.label}${cheatersProsperText}`;
+      state.tableFeedback = { message: state.message, cue };
+      state.temporaryMessageText = "";
+      state.temporaryMessageUntil = 0;
+      const cheatName = cleanPlayerLogMessage(entry.cheat && entry.cheat.name ? entry.cheat.name : "Cheat");
+      const detail = cleanPlayerLogMessage(state.message);
+      const cheatOutput = detail.startsWith(cheatName + ": ") ? detail.slice(cheatName.length + 2) : detail;
+      addPlayerLogEntry(
+        cheatOutput ? `Played ${cheatName}: ${cheatOutput}` : `Played ${cheatName}.`,
+        { summary: PipsFeedback.summary(cue) },
+      );
+      state.lastPlayerLogMessage = cleanPlayerLogMessage(state.message);
+      appendRunDebugLog("cheat_used", {
+        cheatId: entry.cheat.id,
+        cheatName: entry.cheat.name,
+        result,
+        cheatersProsperTriggered: !!cheatersProsperText,
+        cheatsInHandBeforeConsume: state.cheats.map((heldCheat) => heldCheat.id),
+        consumeOnUse: !!entry.cheat.consumeOnUse,
+        didConsume,
+        armedStatesAfterUse: {
+          lucky7: !!state.lucky7Armed,
+          fiveAlive: !!state.fiveAliveArmed,
+          marginForError: !!state.marginForErrorArmed,
+          fuzzyLogic: !!state.fuzzyLogicActive,
+          stitchInTime: !!state.stitchInTimeArmed,
+          sellYourSoul: !!state.sellYourSoulArmed,
+          higherHigherHigherRemaining: Number(state.higherHigherHigherRemaining) || 0,
+          godSaveKing: !!state.godSaveKingArmed,
+          alwaysBetBlack: !!state.alwaysBetBlackArmed,
+          redDeadRedemption: !!state.redDeadRedemptionArmed,
+          suitsYouSir: !!state.suitsYouSirArmed,
+          suitsYouSirSuit: state.suitsYouSirSuit || "",
+          oddOneOut: !!state.oddOneOutArmed,
+          cursedShield: (Number(state.cursedShieldCharges) || 0) > 0 || !!state.cursedShieldArmed,
+          insuranceLives: Number(state.insuranceLives) || 0,
+          oneLifeLeftLives: Number(state.oneLifeLeftLives) || 0,
+          killerQueenLives: Number(state.killerQueenLives) || 0,
+          suitedAndBooted: !!state.suitedAndBootedArmed,
+          suitedAndBootedSuit: state.suitedAndBootedSuit || "",
+          blankSpaceActive: !!state.blankSpaceActive,
+          blankSpaceValue: Number.isFinite(state.blankSpaceValue) ? state.blankSpaceValue : null,
+          forcedNextGuess: state.forcedNextGuess || "",
+          lockCurrentCardForForcedGuess: !!state.lockCurrentCardForForcedGuess,
+          legendaryCheatOfferArmed: !!state.legendaryCheatOfferArmed,
+          sixSeven: !!state.sixSevenArmed,
+          catch22: !!state.catch22Armed,
+          blackjack: !!state.blackjackArmed,
+          diamondGeezer: !!state.diamondGeezerArmed,
+          cheatACheaterRemaining: Number(state.cheatACheaterRemaining) || 0,
+          wlStage: state.wlStage || "",
+        },
+      });
+      if (didConsume) {
+        const originalIndex = state.cheats.findIndex((c) => c.id === entry.cheat.id);
+        if (originalIndex >= 0) removeCheatAt(originalIndex);
+        state.cheatUsesOnCurrentCard = (state.cheatUsesOnCurrentCard || 0) + 1;
+        if (entry.cheat.id === "save_scum" && typeof activateSaveScumCheckpoint === "function") {
+          activateSaveScumCheckpoint();
         }
-        const didConsume = shouldConsumeCheatAfterUse(entry.cheat, result);
-        const cheatersProsperText = typeof awardCheatersProsperCheatUse === "function"
-          ? awardCheatersProsperCheatUse(didConsume)
-          : "";
-        state.message = `${result}${cheatersProsperText}`;
-        const cheatName = cleanPlayerLogMessage(entry.cheat && entry.cheat.name ? entry.cheat.name : "Cheat");
-        const cheatOutput = cleanPlayerLogMessage(state.message);
-        addPlayerLogEntry(
-          cheatOutput ? `Played ${cheatName}: ${cheatOutput}` : `Played ${cheatName}.`,
-          { summary: getShortPlayerMessage(cheatOutput) || "Cheat played" },
-        );
-        state.lastPlayerLogMessage = cleanPlayerLogMessage(state.message);
-        appendRunDebugLog("cheat_used", {
-          cheatId: entry.cheat.id,
-          cheatName: entry.cheat.name,
-          result,
-          cheatersProsperTriggered: !!cheatersProsperText,
-          cheatsInHandBeforeConsume: state.cheats.map((heldCheat) => heldCheat.id),
-          consumeOnUse: !!entry.cheat.consumeOnUse,
-          didConsume,
-          armedStatesAfterUse: {
-            lucky7: !!state.lucky7Armed,
-            fiveAlive: !!state.fiveAliveArmed,
-            marginForError: !!state.marginForErrorArmed,
-            fuzzyLogic: !!state.fuzzyLogicActive,
-            stitchInTime: !!state.stitchInTimeArmed,
-            sellYourSoul: !!state.sellYourSoulArmed,
-            higherHigherHigherRemaining: Number(state.higherHigherHigherRemaining) || 0,
-            godSaveKing: !!state.godSaveKingArmed,
-            alwaysBetBlack: !!state.alwaysBetBlackArmed,
-            redDeadRedemption: !!state.redDeadRedemptionArmed,
-            suitsYouSir: !!state.suitsYouSirArmed,
-            suitsYouSirSuit: state.suitsYouSirSuit || "",
-            oddOneOut: !!state.oddOneOutArmed,
-            cursedShield: (Number(state.cursedShieldCharges) || 0) > 0 || !!state.cursedShieldArmed,
-            insuranceLives: Number(state.insuranceLives) || 0,
-            oneLifeLeftLives: Number(state.oneLifeLeftLives) || 0,
-            killerQueenLives: Number(state.killerQueenLives) || 0,
-            suitedAndBooted: !!state.suitedAndBootedArmed,
-            suitedAndBootedSuit: state.suitedAndBootedSuit || "",
-            blankSpaceActive: !!state.blankSpaceActive,
-            blankSpaceValue: Number.isFinite(state.blankSpaceValue) ? state.blankSpaceValue : null,
-            forcedNextGuess: state.forcedNextGuess || "",
-            lockCurrentCardForForcedGuess: !!state.lockCurrentCardForForcedGuess,
-            legendaryCheatOfferArmed: !!state.legendaryCheatOfferArmed,
-            sixSeven: !!state.sixSevenArmed,
-            catch22: !!state.catch22Armed,
-            blackjack: !!state.blackjackArmed,
-            diamondGeezer: !!state.diamondGeezerArmed,
-            cheatACheaterRemaining: Number(state.cheatACheaterRemaining) || 0,
-            wlStage: state.wlStage || "",
-          },
-        });
-        if (didConsume) {
-          const originalIndex = state.cheats.findIndex((c) => c.id === entry.cheat.id);
-          if (originalIndex >= 0) removeCheatAt(originalIndex);
-          state.cheatUsesOnCurrentCard = (state.cheatUsesOnCurrentCard || 0) + 1;
-          if (entry.cheat.id === "save_scum" && typeof activateSaveScumCheckpoint === "function") {
-            activateSaveScumCheckpoint();
-          }
-        }
-        if (typeof window.handleTutorialCheatUsed === "function") {
-          window.handleTutorialCheatUsed(entry.cheat, result);
-        }
-        render();
-      };
-
-      useAfterOptionalDismiss(useCheat, entry.cheat.consumeOnUse && entry.count <= 1, true);
+      }
+      if (typeof window.handleTutorialCheatUsed === "function") {
+        window.handleTutorialCheatUsed(entry.cheat, result);
+      }
+      render();
+      PipsFX.playCheat(entry.cheat, before, cue, !!cheatersProsperText);
     };
 
     cheatList.appendChild(btn);
   });
 
   appendCheatSlots(cheatList, groupedEntries.length);
-  animateCheatCoinLayout(cheatList, previousCoinRects);
-  window.requestAnimationFrame(() => {
-    const maxScrollLeft = Math.max(0, cheatList.scrollWidth - cheatList.clientWidth);
-    cheatList.scrollLeft = Math.max(0, Math.min(previousScrollLeft, maxScrollLeft));
-    updateCheatOverflowIndicators();
-  });
+  cheatList.scrollLeft = previousScrollLeft;
+  // Keep the landing spot visible, even on a long run with a full hand.
+  const target = cheatList.querySelector(".is-receive-target-hidden");
+  if (target) {
+    const windowRect = cheatList.getBoundingClientRect();
+    const rect = target.getBoundingClientRect();
+    if (rect.left < windowRect.left) cheatList.scrollLeft -= windowRect.left - rect.left + 8;
+    else if (rect.right > windowRect.right) cheatList.scrollLeft += rect.right - windowRect.right + 8;
+  } else {
+    animateCheatCoinLayout(cheatList, previousCoinRects);
+  }
+  updateCheatOverflowIndicators();
   if (!state.cheatChoiceAnimating) {
     lastRenderedCheatCounts = currentCheatCounts;
-    suppressNextCheatEntryIntroId = "";
   }
 }
 
@@ -3794,12 +3198,13 @@ function appendCheatSlots(cheatList, occupiedCount = 0) {
   if ((Number(occupiedCount) || 0) > 0) return;
   const slot = document.createElement("div");
   slot.className = "cheat-slot";
+  slot.textContent = "Nudge";
   slot.setAttribute("aria-hidden", "true");
   cheatList.appendChild(slot);
 }
 
 function animateCheatCoinLayout(cheatList, previousCoinRects) {
-  if (!previousCoinRects?.size || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) return;
+  if (!previousCoinRects?.size || shouldUseReducedEffects()) return;
 
   requestAnimationFrame(() => {
     cheatList.querySelectorAll(".cheat-button[data-cheat-entry-id]").forEach((coin) => {
@@ -3865,12 +3270,9 @@ function renderChoiceCurrentCard(el, mode = "cheat", label = "Current card") {
       ? "red"
       : "black";
   const cardValue = Number.isFinite(card.value) ? card.value : getCurrentEffectiveValue();
-  const cardMarkup = renderCardFaceMarkup(card, cardValue, false, false, {
-    suppressPips: true,
-    minimalFacePreview: true,
-  });
+  const cardMarkup = renderCardFaceMarkup(card, cardValue, false, false);
   el.innerHTML = `
-    <div class="choice-current-card-label">${label}:</div>
+    <div class="choice-current-card-label">${label}</div>
     <div class="choice-current-card-visual card-face ${cardFaceClass}" aria-label="${label}: ${describeCard(card)}">
       ${cardMarkup}
     </div>
@@ -3878,33 +3280,50 @@ function renderChoiceCurrentCard(el, mode = "cheat", label = "Current card") {
   el.classList.remove("hidden");
 }
 
+// The tutorial, reward delivery and input lock can update independently.
+// Keep each offer's DOM (and focus) alive through all three.
+const choiceTimers = new WeakMap();
+function syncChoiceLock(container, until, blocked, update) {
+  clearTimeout(choiceTimers.get(container));
+  const remaining = until - Date.now();
+  for (const button of container.querySelectorAll("button")) {
+    button.disabled = !!blocked || remaining > 0;
+  }
+  if (remaining > 0) choiceTimers.set(container, setTimeout(update, remaining));
+}
+
+function isNewOffer(list, token, options) {
+  const signature = JSON.stringify([token, ...options.map(option => option.id)]);
+  if (list.dataset.optionsSignature === signature && list.childElementCount === options.length) return false;
+  list.dataset.optionsSignature = signature;
+  list.replaceChildren();
+  return true;
+}
+
 function renderCheatChoice() {
   const container = document.getElementById("cheat-choice-container");
   const list = document.getElementById("cheat-choice-list");
   const infoEl = document.getElementById("cheat-choice-info");
   const currentCardEl = document.getElementById("cheat-choice-current-card");
-
   if (!container || !list || !infoEl) return;
-
-  list.innerHTML = "";
-  container.classList.remove("is-closing", "is-flying");
 
   const animation = state.cheatChoiceAnimating;
   const choiceOptions = state.pendingCheatOptions.length
-    ? state.pendingCheatOptions
-    : Array.isArray(animation?.optionsSnapshot)
-      ? animation.optionsSnapshot
-      : [];
+    ? state.pendingCheatOptions : animation?.optionsSnapshot || [];
+  container.classList.toggle("is-closing", animation?.stage === "closing");
+  container.classList.toggle("is-flying", animation?.stage === "flying");
 
   if (!choiceOptions.length) {
+    clearTimeout(choiceTimers.get(container));
     document.body.classList.remove("choice-modal-open", "cheat-choice-open");
     container.classList.add("hidden");
     container.setAttribute("aria-hidden", "true");
+    list.replaceChildren();
     if (currentCardEl) {
-      currentCardEl.innerHTML = "";
+      currentCardEl.replaceChildren();
       currentCardEl.classList.add("hidden");
     }
-    renderCheatChoiceInfo(infoEl, null, "");
+    renderCheatChoiceInfo(infoEl, null);
     return;
   }
 
@@ -3912,88 +3331,50 @@ function renderCheatChoice() {
   document.body.classList.add("choice-modal-open", "cheat-choice-open");
   container.classList.remove("hidden");
   container.setAttribute("aria-hidden", "false");
-  renderChoiceCurrentCard(currentCardEl, "cheat", "Current card");
 
-  if (animation?.stage === "closing") {
-    container.classList.add("is-closing");
-  } else if (animation?.stage === "flying") {
-    container.classList.add("is-flying");
+  if (isNewOffer(list, state.cheatChoiceIntroToken, choiceOptions)) {
+    renderChoiceCurrentCard(currentCardEl, "cheat", "Current card");
+    delete infoEl.dataset.cheatId;
+    cheatChoiceConfirmIndex = -1;
+    cheatChoiceConfirmAfter = 0;
+    choiceOptions.forEach((cheat, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `choice-card cheat-choice-card cheat-button ${cheat.rarity || "common"} choice-intro`;
+      btn.style.setProperty("--choice-index", String(i));
+      btn.dataset.choiceIndex = String(i);
+      btn.innerHTML = newOfferBadge("cheat", cheat.id) + buildCheatButtonMarkup(cheat);
+      btn.onclick = () => {
+        if (btn.disabled || state.cheatChoiceAnimating) return;
+        if (state.cheatChoicePreviewIndex !== i) {
+          state.cheatChoicePreviewIndex = i;
+          cheatChoiceConfirmIndex = i;
+          cheatChoiceConfirmAfter = Date.now() + CHEAT_CHOICE_CONFIRM_BUFFER_MS;
+          renderCheatChoice();
+          return;
+        }
+        if (cheatChoiceConfirmIndex === i && Date.now() < cheatChoiceConfirmAfter) return;
+        beginCheatChoiceSelection(i, btn);
+      };
+      list.appendChild(btn);
+    });
   }
 
-  const tutorialChoiceLocked = typeof window.isTutorialBlockingCheatChoice === "function"
-    ? window.isTutorialBlockingCheatChoice()
-    : false;
-  const choiceLocked = Date.now() < (state.cheatChoiceLockedUntil || 0) || tutorialChoiceLocked;
-  const introToken = String(state.cheatChoiceIntroToken || 0);
-  const introFresh = list.dataset.introToken !== introToken;
-  list.dataset.introToken = introToken;
-  const previewIndex = animation ? animation.selectedIndex : state.cheatChoicePreviewIndex;
-
-  choiceOptions.forEach((cheat, i) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `choice-card cheat-choice-card cheat-button ${cheat.rarity || "common"} ${introFresh && !animation ? "choice-intro" : ""}`.trim();
-    btn.disabled = choiceLocked || !!animation;
-    btn.style.setProperty("--choice-index", String(i));
-    btn.dataset.choiceIndex = String(i);
-    btn.dataset.longName = cheat.name.length > 20 ? "true" : "false";
-    btn.innerHTML = buildCheatButtonMarkup(cheat.name, getCheatIcon(cheat.name), 0, "", cheat.id);
-
-    if (previewIndex === i) {
-      btn.classList.add("is-previewed");
-    }
-    if (animation) {
-      if (animation.selectedIndex === i) {
-        btn.classList.add("is-selected-ghost");
-      } else {
-        btn.classList.add("is-dismissing");
-      }
-    }
-
-    btn.onmouseenter = () => {
-      if (!canUseHoverTooltips()) return;
-      if (choiceLocked || state.cheatChoiceAnimating) return;
-      state.cheatChoicePreviewIndex = i;
-      cheatChoiceConfirmIndex = -1;
-      cheatChoiceConfirmAfter = 0;
-      list.querySelectorAll(".cheat-choice-card.is-previewed").forEach((el) => {
-        el.classList.remove("is-previewed");
-      });
-      btn.classList.add("is-previewed");
-      renderCheatChoiceInfo(infoEl, cheat, "");
-    };
-
-    btn.onclick = () => {
-      if (choiceLocked || state.cheatChoiceAnimating) return;
-      if (state.cheatChoicePreviewIndex !== i) {
-        state.cheatChoicePreviewIndex = i;
-        cheatChoiceConfirmIndex = i;
-        cheatChoiceConfirmAfter = Date.now() + CHEAT_CHOICE_CONFIRM_BUFFER_MS;
-        render();
-        return;
-      }
-      if (cheatChoiceConfirmIndex === i && Date.now() < cheatChoiceConfirmAfter) return;
-      beginCheatChoiceSelection(i, btn);
-    };
-
-    list.appendChild(btn);
+  const previewIndex = animation ? animation.selectedIndex :
+    choiceOptions[state.cheatChoicePreviewIndex] ? state.cheatChoicePreviewIndex : 0;
+  Array.from(list.children).forEach((btn, i) => {
+    btn.setAttribute("aria-pressed", String(previewIndex === i));
+    btn.classList.toggle("is-previewed", previewIndex === i);
   });
-
-  renderCheatChoiceInfo(
-    infoEl,
-    Number.isInteger(previewIndex) && previewIndex >= 0 ? choiceOptions[previewIndex] : null,
-    "Tap a cheat to read the description."
-  );
-
-  if (animation) {
-    infoEl.classList.add("is-dismissing");
-  } else {
-    infoEl.classList.remove("is-dismissing");
-  }
-
-  if (choiceLocked) {
-    window.setTimeout(render, Math.max(0, (state.cheatChoiceLockedUntil || 0) - Date.now()));
-  }
+  renderCheatChoiceInfo(infoEl, choiceOptions[previewIndex]);
+  const collect = infoEl.querySelector("#collect-cheat-btn");
+  collect.onclick = () => {
+    if (!collect.disabled && !state.cheatChoiceAnimating) {
+      beginCheatChoiceSelection(previewIndex, list.children[previewIndex]);
+    }
+  };
+  syncChoiceLock(container, state.cheatChoiceLockedUntil,
+    animation || window.isTutorialBlockingCheatChoice?.(), renderCheatChoice);
 }
 
 function renderPowerChoice() {
@@ -4005,8 +3386,10 @@ function renderPowerChoice() {
 
   if (!container || !list) return;
 
-  container.classList.remove("is-closing", "is-flying");
   const animation = state.powerChoiceAnimating;
+  clearTimeout(choiceTimers.get(container));
+  container.classList.toggle("is-closing", animation?.stage === "closing");
+  container.classList.toggle("is-flying", animation?.stage === "flying");
   const choiceOptions = state.pendingPowerOptions.length
     ? state.pendingPowerOptions
     : Array.isArray(animation?.optionsSnapshot)
@@ -4045,56 +3428,32 @@ function renderPowerChoice() {
   container.classList.remove("hidden");
   container.setAttribute("aria-hidden", "false");
 
-  if (animation?.stage === "closing") {
-    container.classList.add("is-closing");
-  } else if (animation?.stage === "flying") {
-    container.classList.add("is-flying");
-  }
-
   if (titleEl) {
-    titleEl.innerText = state.activePowerAwardReason ? "Choose Your Bonus Power" : "Choose Your Power";
+    titleEl.innerText = state.activePowerAwardReason ? "Pick a bonus Power" : "Pick a Power";
   }
   if (footerEl) {
     footerEl.innerText = "";
     footerEl.hidden = true;
   }
+  const updateLocks = () => syncChoiceLock(container, state.powerChoiceLockedUntil,
+    animation || window.isTutorialBlockingPowerPick?.(), renderPowerChoice);
+  if (!isNewOffer(list, state.powerChoiceIntroToken, choiceOptions)) {
+    updateLocks();
+    return;
+  }
   const powerCardLabel = state.activePowerAwardReason ? "Current card" : "Starting card";
   renderChoiceCurrentCard(currentCardEl, "power", powerCardLabel);
 
-  const tutorialChoiceLocked = typeof window.isTutorialBlockingPowerPick === "function"
-    ? window.isTutorialBlockingPowerPick()
-    : false;
-  const timeChoiceLocked = Date.now() < (state.powerChoiceLockedUntil || 0);
-  const choiceLocked = timeChoiceLocked || tutorialChoiceLocked;
-  const introToken = String(state.powerChoiceIntroToken || 0);
-  const introFresh = list.dataset.introToken !== introToken;
-  list.dataset.introToken = introToken;
-
-  const optionsSignature = JSON.stringify({
-    ids: choiceOptions.map((power) => power.id),
-    locked: choiceLocked,
-    hasAnimation: !!animation,
-    animStage: animation?.stage || "",
-    animSelected: animation?.selectedIndex ?? -1,
-    introFresh,
-  });
-  if (list.dataset.optionsSignature === optionsSignature && list.childElementCount === choiceOptions.length) {
-    return;
-  }
-  list.dataset.optionsSignature = optionsSignature;
-  list.innerHTML = "";
-
   choiceOptions.forEach((power, i) => {
     const option = document.createElement("div");
-    option.className = `power-choice-option ${power.rarity || "common"} ${introFresh ? "choice-intro" : ""}`.trim();
+    option.className = `power-choice-option ${power.rarity || "common"} choice-intro`;
     option.style.setProperty("--choice-index", String(i));
 
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = `choice-card power-choice-card ${power.rarity || "common"}`.trim();
-    btn.disabled = choiceLocked || !!animation;
     btn.setAttribute("aria-describedby", `power-choice-desc-${i}`);
-    btn.innerHTML = buildPowerChoiceShieldMarkup(power);
+    btn.innerHTML = buildPowerChoiceMarkup(power);
 
     const desc = document.createElement("div");
     desc.className = "choice-desc";
@@ -4104,16 +3463,6 @@ function renderPowerChoice() {
       levelNumber: state.pendingLevelNumber || state.selectedLevelNumber || loadSelectedLevel(),
     });
     desc.innerText = powerDescription;
-
-    if (animation) {
-      if (animation.selectedIndex === i) {
-        option.classList.add("is-selected-ghost");
-      } else if (animation.stage === "flying") {
-        option.classList.add("is-dismissed");
-      } else {
-        option.classList.add("is-dismissing");
-      }
-    }
 
     let powerHoldTimer = null;
     let powerHeld = false;
@@ -4155,19 +3504,17 @@ function renderPowerChoice() {
 
     btn.onclick = () => {
       if (powerHeld) return;
-      if (choiceLocked || state.powerChoiceAnimating) return;
+      if (btn.disabled || state.powerChoiceAnimating) return;
       hideCheatTooltip(true);
       beginPowerChoiceSelection(i, btn);
     };
 
+    btn.appendChild(desc);
     option.appendChild(btn);
-    option.appendChild(desc);
     list.appendChild(option);
   });
 
-  if (timeChoiceLocked) {
-    window.setTimeout(render, Math.max(0, (state.powerChoiceLockedUntil || 0) - Date.now()));
-  }
+  updateLocks();
   if (!state.activePowerAwardReason && state.pendingRunMode !== "daily" && typeof window.maybeStartPowerChoiceTutorial === "function") {
     window.setTimeout(() => window.maybeStartPowerChoiceTutorial(), 0);
   }
@@ -4182,15 +3529,13 @@ function renderSeenGrid() {
   gridWrapEl.hidden = false;
   const foundCount = state.seenCardIds instanceof Set ? state.seenCardIds.size : 0;
   const gridCardIds = state.gridCardIds instanceof Set ? state.gridCardIds : state.seenCardIds;
-  const visuals = document.body.dataset.visuals || "new";
   const pendingReveal = state.pendingRevealAnimation;
   const displayedCurrentCard = pendingReveal?.initialDeal
     ? null
     : pendingReveal?.fromCard || state.gameOverDisplayCards?.leftCard || state.current;
 
-  if (seenGridRenderedElement !== grid || seenGridRenderedVisuals !== visuals || seenGridCells.size !== 52) {
+  if (seenGridRenderedElement !== grid || seenGridCells.size !== 52) {
     seenGridRenderedElement = grid;
-    seenGridRenderedVisuals = visuals;
     seenGridCells = new Map();
     grid.innerHTML = "";
     const fragment = document.createDocumentFragment();
@@ -4218,7 +3563,12 @@ function renderSeenGrid() {
 
   if (labelEl) {
     const deckSize = typeof getCurrentDeckTargetCount === "function" ? getCurrentDeckTargetCount() : 52;
-    setAnimatedText(labelEl, getText("game.found", { count: foundCount, total: deckSize }));
+    const label = `${foundCount}/${deckSize}`;
+    if (labelEl.dataset.renderValue !== label) {
+      labelEl.dataset.renderValue = label;
+      labelEl.innerHTML = `<strong>${foundCount}</strong><span>/${deckSize}</span>`;
+      labelEl.setAttribute("aria-label", `${foundCount} of ${deckSize} cards found`);
+    }
   }
 
   for (const suit of SUITS) {
@@ -4236,34 +3586,10 @@ function renderSeenGrid() {
       cell.dataset.seen = seen ? "true" : "false";
       cell.setAttribute("aria-label", `${describeCard(card)} ${seen ? "found" : "not found"}`);
 
-      if (!seen) {
-        const backPath = getCardBackImagePath(state.currentDeckKey || state.selectedDeckKey, "SmallCards");
-        if (cell.children.length === 1 && cell.firstElementChild?.getAttribute("src") === backPath) continue;
-        const backEl = document.createElement("img");
-        backEl.className = "memory-card-art memory-card-back-art";
-        backEl.src = backPath;
-        backEl.alt = "";
-        backEl.setAttribute("aria-hidden", "true");
-        backEl.draggable = false;
-        cell.replaceChildren(backEl);
-        continue;
-      }
-
-      if (visuals === "new") {
-        const imagePath = getPlayingCardImagePath(card, rank.r, "SmallCards");
-        if (cell.children.length === 1 && cell.firstElementChild?.getAttribute("src") === imagePath) continue;
-        const imageEl = document.createElement("img");
-        imageEl.className = "memory-card-art";
-        imageEl.src = imagePath;
-        imageEl.alt = "";
-        imageEl.setAttribute("aria-hidden", "true");
-        imageEl.draggable = false;
-        cell.replaceChildren(imageEl);
-      } else if (cell.children.length !== 1 || cell.textContent !== `${rank.r}${suit}`) {
-        const label = document.createElement("span");
-        label.className = "memory-card-label";
-        label.innerText = `${rank.r}${suit}`;
-        cell.replaceChildren(label);
+      if (seen && !cell.hasChildNodes()) {
+        cell.innerHTML = `<span>${rank.r}</span>${Pips.suitIcon(suit)}`;
+      } else if (!seen && cell.hasChildNodes()) {
+        cell.replaceChildren();
       }
     }
   }
@@ -4278,6 +3604,12 @@ function renderSeenGrid() {
   note.className = "seen-grid-note";
   note.hidden = true;
   note.innerText = "";
+}
+
+function getVictoryCrown() {
+  if (!state.deckCleared || isDevModeRun()) return null;
+  const id = state.runMode === "daily" ? "gold" : state.currentDeckKey === "red" ? "orange" : state.currentDeckKey;
+  return CROWN_REWARDS.find(crown => crown.id === id);
 }
 
 function renderMessage() {
@@ -4296,14 +3628,21 @@ function renderMessage() {
     state.temporaryMessageUntil = 0;
   }
 
+  if (state.tableFeedback?.message !== state.message) state.tableFeedback = null;
   if (pendingReveal && !pendingReveal.messageReleased) {
+    state.tableFeedback = null;
     el.classList.add("has-message", "is-awaiting-reveal");
     return;
   }
 
   if (state.victoryMessageActive) {
     addPlayerLogEntry(state.message || "Congratulations!");
-    el.innerText = getMessageBarText(state.message || "Congratulations!");
+    const crown = getVictoryCrown();
+    if (crown) {
+      el.innerHTML = `<span class="victory-crown" role="img" aria-label="${crown.name}">${Pips.crown(crown.id)}</span>Deck cleared!`;
+    } else {
+      el.innerText = state.deckCleared ? "Deck cleared!" : getShortPlayerMessage(state.message || "Congratulations!");
+    }
     state.victoryMessageJustReleased = false;
     el.classList.add("has-message", "is-victory");
     return;
@@ -4345,7 +3684,7 @@ function renderMessage() {
 
   if (state.gameOver) {
     addPlayerLogEntry(state.message || "Game over.");
-    el.innerText = "GAME OVER";
+    el.innerText = state.deckCleared ? "Deck cleared!" : "Game over";
     el.classList.add("is-game-over");
     if (pendingReveal) pendingReveal.messageJustReleased = false;
     state.gameOverMessageJustReleased = false;
@@ -4359,14 +3698,19 @@ function renderMessage() {
     return;
   }
 
-  addPlayerLogEntry(state.message);
-  el.innerText = getMessageBarText(state.message);
+  if (!state.tableFeedback) {
+    state.tableFeedback = { message: state.message, cue: PipsFeedback.turn(state.message, pendingReveal) };
+  }
+  const { cue } = state.tableFeedback;
+  addPlayerLogEntry(state.message, { summary: PipsFeedback.summary(cue) });
+  PipsFeedback.paint(el, cue, state.message);
   if (pendingReveal) pendingReveal.messageJustReleased = false;
   el.classList.add("has-message");
   const densitySteps = ["normal", "compact", "tight"];
   for (const density of densitySteps) {
     el.dataset.messageDensity = density;
-    if (el.scrollHeight <= el.clientHeight + 2) {
+    const call = el.firstElementChild;
+    if (call.offsetHeight <= el.clientHeight + 1 && call.scrollWidth <= el.clientWidth + 1) {
       return;
     }
   }
@@ -4379,14 +3723,25 @@ function renderNextInfo() {
   el.innerText = "";
 }
 
+function isRevealConcealed() {
+  const pending = state.pendingRevealAnimation;
+  return !!pending && !pending.initialDeal && !pending.messageReleased;
+}
+
 function render() {
+  if (state.pendingRevealAnimation || state.gameOver || state.pendingCheatOptions.length) PipsFX.endPlay();
   renderLocalizedStaticText();
   if (!state.gameOver && state.gameOverDisplayCards) {
     state.gameOverDisplayCards = null;
   }
 
-  renderScores();
-  renderHeaderStatus();
+  // Resolution runs before the flip. Keep the last painted counters until
+  // the face is visible, while still locking controls immediately.
+  const concealed = isRevealConcealed();
+  if (!concealed) {
+    renderScores();
+    renderHeaderStatus();
+  }
   renderStartPowerSelector();
   renderCheatGuide();
   renderActivePowers();
@@ -4395,15 +3750,19 @@ function render() {
   renderFaceDownDeck();
   renderButtons();
   renderHandCard();
-  renderCheats();
+  if (!concealed) renderCheats();
   renderCheatProgress();
   renderCheatChoice();
   renderPowerChoice();
-  renderSeenGrid();
+  const choosing = !!document.querySelector("#cheat-choice-container:not(.hidden), #power-choice-container:not(.hidden)");
+  document.body.classList.toggle("choice-modal-open", choosing);
+  document.getElementById("main-layout").inert = choosing;
+  if (!concealed) renderSeenGrid();
   renderRestartButton();
   renderMessage();
   renderNextInfo();
   playPendingCardRevealAnimation();
   playPendingCheatChoiceAnimation();
   playPendingPowerChoiceAnimation();
+  saveActiveDaily();
 }

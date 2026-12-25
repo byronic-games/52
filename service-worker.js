@@ -1,109 +1,54 @@
-const CACHE_VERSION = "20261021c";
-const CACHE_NAME = `byronic-52-${CACHE_VERSION}`;
-const GAME_ASSET_VERSION = "20261021c";
+const CACHE_VERSION = "20261224w";
+// Cache storage is shared by every path on the host. A beta activation must
+// leave the original /52/ installation (and its offline game) alone.
+const BETA = new URL(self.registration.scope).pathname.endsWith("/52/beta/");
+const CACHE_PREFIX = BETA ? "pips-52-beta-" : "byronic-52-";
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+const GAME_ASSET_VERSION = "20261224w";
 
-const CARD_SUITS = ["clubs", "diamonds", "hearts", "spades"];
-const CARD_RANKS = ["ace", "02", "03", "04", "05", "06", "07", "08", "09", "10", "jack", "queen", "king"];
-const CARD_FACE_ASSETS = ["LargeCards", "SmallCards"].flatMap((folder) => [
-  ...CARD_SUITS.flatMap((suit) => CARD_RANKS.map((rank) => `./images/${folder}/${suit}_${rank}.png`)),
-  `./images/${folder}/Joker1.png`,
-  `./images/${folder}/Joker2.png`,
-]);
-const PIXEL_CARD_FACE_ASSETS = [0, 14, 28, 42].flatMap((suitOffset) =>
-  Array.from({ length: 13 }, (_, rankIndex) =>
-    `./images/PixelCards/${String(suitOffset + rankIndex + 1).padStart(2, "0")}_kerenel_Cards.png`,
-  ),
-);
-const CARD_BACK_ASSETS = [
-  ...Array.from({ length: 8 }, (_, index) => `./images/LargeCards/back${String(index + 1).padStart(2, "0")}.png`),
-  "./images/SmallCards/back01.png",
-  "./images/SmallCards/back02.png",
-];
-
+// Playing cards, item badges and the drawn backs all live in the Pips scripts.
+// Match the exact request used for the play fragment, even on a cold offline deal.
+const withVersion = file => `./${file}?v=${GAME_ASSET_VERSION}`;
 const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./game.html",
-  "./repair.html",
-  "./shop.html",
-  "./shop-index.html",
-  "./text-index.html",
-  "./daily.html",
-  "./settings.html",
-  "./profile.html",
-  "./heroes.html",
-  "./cheat-index.html",
-  "./manifest.webmanifest",
-  "./icon.svg",
-  `./artwork.css?v=${GAME_ASSET_VERSION}`,
-  `./js/artwork.js?v=${GAME_ASSET_VERSION}`,
-  `./artwork/asset-manifest.json?v=${GAME_ASSET_VERSION}`,
-  "./images/52logo.png",
-  "./images/card_backs/rocco_birthday.png",
-  "./images/icons/apple-touch-icon.png",
-  "./images/icons/icon-192.png",
-  "./images/icons/icon-512.png",
-  "./images/icons/icon-maskable-512.png",
-  `./app-shell.css?v=${GAME_ASSET_VERSION}`,
-  `./intro.css?v=${GAME_ASSET_VERSION}`,
-  `./styles.css?v=${GAME_ASSET_VERSION}`,
-  "./daily.css",
-  "./settings.css",
-  `./profile.css?v=${GAME_ASSET_VERSION}`,
-  "./heroes.css",
-  `./shop.css?v=${GAME_ASSET_VERSION}`,
-  `./shop-index.css?v=${GAME_ASSET_VERSION}`,
-  `./text-index.css?v=${GAME_ASSET_VERSION}`,
-  `./cheat-index.css?v=${GAME_ASSET_VERSION}`,
-  "./cheat-catalog.csv",
-  `./js/constants.js?v=${GAME_ASSET_VERSION}`,
-  `./js/app-strings.js?v=${GAME_ASSET_VERSION}`,
-  `./js/text-catalog-overrides.js?v=${GAME_ASSET_VERSION}`,
-  `./js/text-catalog.js?v=${GAME_ASSET_VERSION}`,
-  `./js/app-shell.js?v=${GAME_ASSET_VERSION}`,
-  `./js/storage.js?v=${GAME_ASSET_VERSION}`,
-  `./js/item-stats.js?v=${GAME_ASSET_VERSION}`,
-  `./js/cosmetics.js?v=${GAME_ASSET_VERSION}`,
-  `./js/card-back-catalog-overrides.js?v=${GAME_ASSET_VERSION}`,
-  `./js/state.js?v=${GAME_ASSET_VERSION}`,
-  `./js/powers.js?v=${GAME_ASSET_VERSION}`,
-  `./js/cheats.js?v=${GAME_ASSET_VERSION}`,
-  `./js/cheat-balance-overrides.js?v=${GAME_ASSET_VERSION}`,
-  `./js/apply-cheat-balance-overrides.js?v=${GAME_ASSET_VERSION}`,
-  `./js/logic.js?v=${GAME_ASSET_VERSION}`,
-  `./js/render.js?v=${GAME_ASSET_VERSION}`,
-  `./js/input.js?v=${GAME_ASSET_VERSION}`,
-  `./js/main.js?v=${GAME_ASSET_VERSION}`,
-  `./js/fullscreen.js?v=${GAME_ASSET_VERSION}`,
-  `./js/daily.js?v=${GAME_ASSET_VERSION}`,
-  `./js/daily-page.js?v=${GAME_ASSET_VERSION}`,
-  "./js/settings.js",
-  `./js/profile-page.js?v=${GAME_ASSET_VERSION}`,
-  `./js/shop.js?v=${GAME_ASSET_VERSION}`,
-  `./js/shop-index.js?v=${GAME_ASSET_VERSION}`,
-  `./js/text-index.js?v=${GAME_ASSET_VERSION}`,
-  `./js/collection.js?v=${GAME_ASSET_VERSION}`,
-  "./js/heroes.js",
-  `./js/leaderboard.js?v=${GAME_ASSET_VERSION}`,
-  `./js/cheat-index.js?v=${GAME_ASSET_VERSION}`,
-  `./js/pwa-update.js?v=${GAME_ASSET_VERSION}`,
-  `./js/load-recovery.js?v=${GAME_ASSET_VERSION}`,
-  ...CARD_FACE_ASSETS,
-  ...PIXEL_CARD_FACE_ASSETS,
-  ...CARD_BACK_ASSETS,
+  "./", "./index.html", "./game.html", withVersion("game.html"),
+  "./repair.html", "./daily.html", "./settings.html", "./profile.html", "./heroes.html", "./shop.html",
+  "./manifest.webmanifest", "./images/fonts/fredoka.woff2",
+  "./images/card_backs/oll_logo.png", "./images/card_backs/muse_logo.png",
+  "./images/card_backs/Maraoke.png", "./images/card_backs/rocco_birthday.png",
+  ...["icon.svg", "favicon.ico", "images/icons/favicon-16.png", "images/icons/favicon-32.png",
+    "images/icons/app.svg", "images/icons/apple-touch-icon.png", "images/icons/icon-192.png",
+    "images/icons/icon-512.png", "images/icons/icon-maskable-512.png"].map(withVersion),
+  ...["app-shell", "styles", "daily", "settings", "profile", "heroes", "shop"].map(name => withVersion(name + ".css")),
+  ...[
+    "load-recovery", "constants", "app-strings", "text-catalog-overrides", "text-catalog", "app-shell", "storage",
+    "item-stats", "cosmetics", "card-back-catalog-overrides", "state", "powers", "cheats",
+    "cheat-balance-overrides", "apply-cheat-balance-overrides", "logic", "render", "input", "main",
+    "fullscreen", "daily", "daily-page", "settings", "profile-page", "collection", "heroes", "leaderboard",
+    "pwa-update", "pips", "pips-backs", "pips-items", "pips-fx", "pips-feedback",
+  ].map(name => withVersion("js/" + name + ".js")),
 ];
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const required = APP_SHELL.filter(url => !/\.(png|svg)$/.test(url));
-      const images = APP_SHELL.filter(url => /\.(png|svg)$/.test(url));
-      // Bypass the HTTP cache too: the previous host policy marked scripts immutable.
-      await cache.addAll(required.map(url => new Request(url, { cache: "reload" })));
-      // A missing optional image must not prevent a corrective update installing.
-      await Promise.allSettled(images.map(url => cache.add(new Request(url, { cache: "reload" }))));
-    }),
-  );
+// Editors are not shipped by every launcher. A missing editor must never
+// prevent the player from installing or starting the game offline.
+const EDITORS = BETA ? [] : ["shop-index","text-index","cheat-index"].flatMap(name => [
+  "./" + name + ".html", withVersion(name + ".css"), withVersion("js/" + name + ".js"),
+]);
+
+// The host sends Vary: User-Agent, Accept-Encoding. Requests made by addAll
+// and by the page may differ on those headers, even on the same phone.
+// Only the public game files below have identical content for every player.
+const STATIC_URLS = new Set([...APP_SHELL, ...EDITORS].map(file =>
+  new URL(file, self.registration.scope).href));
+const STATIC_PATHS = new Map([...STATIC_URLS].map(url => [new URL(url).pathname, url]));
+
+self.addEventListener("install", event => {
+  event.waitUntil(caches.open(CACHE_NAME).then(async cache => {
+    const reload = path => new Request(path, { cache: "reload" });
+    // A missing optional drawing or editor must not block a corrective update.
+    const optional = path => /\.(?:png|svg|ico)(?:\?|$)/.test(path);
+    await cache.addAll(APP_SHELL.filter(file => !optional(file)).map(reload));
+    await Promise.allSettled([...APP_SHELL.filter(optional), ...EDITORS].map(path => cache.add(reload(path))));
+  }));
 });
 
 self.addEventListener("activate", (event) => {
@@ -111,68 +56,55 @@ self.addEventListener("activate", (event) => {
     caches.keys()
       .then((cacheNames) => Promise.all(
         cacheNames
-          .filter((cacheName) => cacheName.startsWith("byronic-52-") && cacheName !== CACHE_NAME)
+          .filter((cacheName) => cacheName.startsWith(CACHE_PREFIX) && cacheName !== CACHE_NAME)
           .map((cacheName) => caches.delete(cacheName)),
       ))
       .then(() => self.clients.claim()),
   );
 });
 
-async function cachedAppResponse(request, { navigate = false } = {}) {
-  const cache = await caches.open(CACHE_NAME);
-  const exact = await cache.match(request);
-  if (exact) return exact;
-  // Only this release's cache is eligible, even for older query-string aliases.
-  const alias = await cache.match(request, { ignoreSearch: true });
-  if (alias) return alias;
-  if (navigate) return cache.match(new URL("./index.html", self.location.href).href);
-  return undefined;
-}
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-
-  const requestUrl = new URL(event.request.url);
-  if (requestUrl.origin !== self.location.origin) return;
-
-  if (requestUrl.pathname.endsWith("/repair.html") && requestUrl.searchParams.has("connection-check")) {
-    event.respondWith(fetch(event.request, { cache: "no-store" }));
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || !url.href.startsWith(self.registration.scope)) return;
+  if (!BETA && url.pathname.startsWith("/52/beta/")) return;
+  if (url.pathname.endsWith("/repair.html") && url.searchParams.has("connection-check")) {
+    event.respondWith(fetch(request, { cache: "no-store" }).catch(() => new Response("", { status:503 })));
     return;
   }
 
-  const navigate = event.request.mode === "navigate";
-  const code = /\.(?:html?|js|css|json|csv|webmanifest)$/.test(requestUrl.pathname);
-  const bypass = event.request.cache === "reload" || event.request.cache === "no-store";
-  if (navigate || code || bypass) {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(event.request, { cache: "no-store" });
-        if (response.ok && response.type === "basic") {
-          const copy = response.clone();
-          event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {}));
-          return response;
-        }
-        return (await cachedAppResponse(event.request, { navigate })) || response;
-      } catch {
-        // Await the first lookup before testing it: a Promise is always truthy.
-        return (await cachedAppResponse(event.request, { navigate })) || Response.error();
+  const navigate = request.mode === "navigate";
+  const current = STATIC_PATHS.get(url.pathname);
+  if (!current && !navigate) return;
+  const code = /\.(?:html?|js|css|json|csv|webmanifest)$/.test(url.pathname);
+  const refresh = navigate || code || request.cache === "reload" || request.cache === "no-store";
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Store only known player files, never a separate copy for each run URL.
+    const key = STATIC_URLS.has(url.href) ? url.href : current;
+    const cached = async () => {
+      if (key) {
+        const hit = await cache.match(key, { ignoreVary:true });
+        if (hit) return hit;
       }
-    })());
-    return;
-  }
-
-  event.respondWith(
-    caches.open(CACHE_NAME).then(async (cache) => {
-      const cachedResponse = await cache.match(event.request);
-      if (cachedResponse) return cachedResponse;
-      return fetch(event.request).then((response) => {
-        if (!response || response.status !== 200 || response.type !== "basic") return response;
-        const responseClone = response.clone();
-        event.waitUntil(cache.put(event.request, responseClone).catch(() => {}));
-        return response;
-      });
-    }),
-  );
+      if (navigate) return cache.match("./index.html", { ignoreVary:true });
+    };
+    if (!refresh) {
+      const hit = await cached();
+      if (hit) return hit;
+    }
+    let response;
+    try {
+      response = await fetch(request, refresh ? {cache:"no-store"} : {});
+    } catch {
+      return (await cached()) || Response.error();
+    }
+    if (!response.ok) return (await cached()) || response;
+    if (key && response.type === "basic" && (navigate || STATIC_URLS.has(url.href))) {
+      event.waitUntil(cache.put(key, response.clone()).catch(() => {}));
+    }
+    return response;
+  })());
 });
 
 self.addEventListener("message", (event) => {

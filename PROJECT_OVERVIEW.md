@@ -12,22 +12,21 @@
 - `heroes.html`: clear board
 - `profile.html`: local player stats/crowns
 - `settings.html`: config/reset tools
-- `shop.html`: Collection flow (card backs, deck state repair/reset, and discovered Cheats/Powers/Jokers)
+- `index.html?view=collection` shows the album. Deck repairs live under Profile → Deck. `shop.html` offers a standalone card-back browser.
 - Daily sharing is enabled from the completed-result panel in `daily.html`.
 
-## Gameplay Layout Surface
-- `game.html` now defines the gameplay screen as a deliberate vertical layout skeleton with spacer/gap rows around the card pair, message bar, cheat panel, controls, and memory grid.
-- `styles.css` contains the late-file "Structured vertical layout system" that turns `#game` and `#main-layout` into fixed-height CSS grids. Key row variables are `--header-height`, `--info-height`, `--cheats-height`, `--buttons-height`, `--section-gap`, `--card-pair-gap`, and `--card-row-max-height`.
-- Cards are sized through container queries on `.card-slot`, then `#current-card`, `#face-down-deck`, and `#reveal-overlay` fill the slot. This keeps the card pair stable while the available viewport height changes.
-- `js/fullscreen.js` is part of layout ownership because it writes `--app-height` from `visualViewport.height`.
-- Choice modals use body classes from `js/render.js`: `choice-modal-open`, `cheat-choice-open`, and `power-choice-open`.
+## Pips interface
 
-## Current Visual Treatment
-- `body[data-visuals="new"]` switches card faces to white playing-card markup with corner ranks and image-backed suit symbols. `js/render.js::renderCardFaceMarkup` emits this markup; `styles.css` maps the suit assets.
-- The cheat bar and cheat-choice cards are circular rarity coins with count badges and small layout animations.
-- Power choice cards and the header power chip are shield-shaped via `.power-shield-svg` / `.power-shield-fill`.
-- The main menu uses compact playing-card action buttons and no visible Heroes button for now.
-- Collection uses a compact discovery grid: undiscovered items stay vague, discovered Cheats/Powers/Jokers can be held to show their description popover.
+- `index.html`, `app-shell.css` and `js/app-shell.js` handle navigation, the album, deck selection and sheets. The shell loads `game.html` on demand. A direct link to that fragment redirects through the shell.
+- The home suggestion prioritizes an unfinished Daily, an untried color, an available Daily and then the next unfinished deck or level. Following it opens setup without consuming an attempt.
+- The Collection button, category tabs and tiles share the same record of unopened items. A gift holds the preview space until the player selects a collectible. `js/leaderboard.js` maps crown awards to the artwork in `js/pips.js` and still reads legacy Red wins as Orange crowns.
+- The five decks and the Daily give six distinct crowns. `js/pips-fx.js` shows the Black Crown after the final reveal, with a replay in the album. A replay leaves scores, XP and the deck unchanged.
+- `styles.css` places the run counters, message, card pair, hand, guessing buttons and memory grid in six rows. `#card-row` sizes the 5∶7 cards within the available space. `js/fullscreen.js` updates `--app-height` from the visual viewport.
+- `js/pips.js` draws the face-up cards and icons. Keep the two indices, pip layouts, double-ended courts and red/black suit colors consistent during previews, flips, Nudges and losses.
+- `js/cosmetics.js` owns the back catalog, eligibility and purchases. `js/pips-backs.js` draws backs by ID. Keep saved IDs stable. Milestone checks read existing stats at startup and after progress. XP purchases check the live balance before equipping.
+- `js/pips-items.js` draws the same badge in offers, reward reveals, the hand and the album. `js/item-stats.js` separates discoveries from items that have only been offered or added to the pool.
+- `js/pips-feedback.js` formats resolved results for the table. A clue uses the information the Cheat awarded, including the order it gave you. The full result stays in the log. `js/render.js` keeps the same preview on screen until the selected item or the offer changes.
+- `js/pips-fx.js` draws event-driven particles on one canvas. Its randomness is independent of the run seed. The canvas stops when idle. Both the player setting and system preference can reduce motion.
 
 ## Deck/Progression Model
 - Start: Blue Level 1 unlocked.
@@ -81,7 +80,6 @@
 - `js/leaderboard.js` + `js/heroes.js`: Heroes/crowns rendering and Black Deck leader display
 - `js/profile-page.js`: profile stats/crowns
 - `js/fullscreen.js`: viewport-height handling, including Android standalone/home-screen mode
-- `styles.css`: gameplay vertical layout grid, responsive card sizing, NEW visual theme, cheat coin styling, power shield styling, and Black Deck starfield/pure-run treatment
 
 ## Current Critical Risk
 - Daily variant filtering, local-to-remote repair, and share links are active production paths. Re-test Normal and Hard boards/share text on two devices after Daily changes.
@@ -90,7 +88,7 @@
 ## Current Sensitive Area
 - Tutorial / choice-modal behavior on mobile was recently adjusted:
   - most tutorial dialogs sit over the grid to avoid covering the face-up card
-  - focus styling is a thin yellow guide; the grid step uses a measured focus box
+  - a blue outline follows the target and a measured box highlights the grid
   - tutorial guess resolution is protected in `js/logic.js`, with a defensive overlay close if game-over still occurs
   - while the rules are being taught, tutorial guesses should always resolve as safe by moving a suitable next card to the top where possible
   - gameplay guess buttons should hide while power / cheat choice modals are open

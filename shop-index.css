@@ -116,3 +116,5 @@ textarea.catalog-field { min-height: 62px; resize: vertical; }
   .artwork-workspace { grid-template-columns: 1fr; }
   .artwork-controls { grid-template-columns: 1fr; }
 }
+
+.back-preview > * { display:block; border-radius:inherit; width:100%; height:100%; object-fit:contain; background:#fff; }

@@ -410,6 +410,7 @@ async function refreshDailyPageForDate(activeDateKey, activeVariant = "normal") 
     currentAttempt.variant === activeVariant &&
     currentAttempt.playerId === currentPlayerId &&
     currentAttempt.completed === true;
+  const missingHand = currentAttempt && !hasCompletedAttempt && !findDailyCheckpoint(currentAttempt);
   // Show scores for past dailies, or if player has completed today's
   const showScores = activeDateKey !== todayKey || hasCompletedAttempt;
 
@@ -495,7 +496,9 @@ async function refreshDailyPageForDate(activeDateKey, activeVariant = "normal") 
       resultPanel?.classList.add("hidden");
       if (rankEl) rankEl.hidden = true;
       if (statusEl) {
-        statusEl.innerText = "Daily in progress. Resume to finish.";
+        statusEl.innerText = missingHand
+          ? "This Daily was started but its saved hand is unavailable."
+          : "Daily in progress. Resume to finish.";
       }
     }
     if (shareBtn) {
@@ -503,7 +506,7 @@ async function refreshDailyPageForDate(activeDateKey, activeVariant = "normal") 
       shareBtn.style.display = hasCompletedAttempt ? "" : "none";
     }
     if (startBtn) {
-      startBtn.disabled = hasCompletedAttempt ? true : (activeDateKey !== todayKey);
+      startBtn.disabled = hasCompletedAttempt || missingHand || activeDateKey !== todayKey;
       startBtn.innerText = hasCompletedAttempt
         ? `${getDailyVariantLabel(activeVariant)} Complete`
         : (activeDateKey === todayKey ? `Resume ${getDailyVariantLabel(activeVariant)}` : "Archive");

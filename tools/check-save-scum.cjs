@@ -1,52 +1,25 @@
-// Run with the local server on port 5252. Uses the real game in Chrome.
-const { spawn } = require('node:child_process');
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const assert = require('node:assert/strict');
+// Use the local 52! server and an isolated Playwright profile.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-let chrome, ws;
+let browser;
 (async () => {
-  chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
-    '--headless=new', '--no-first-run', '--remote-debugging-port=9353',
-    `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), '52-rewind-'))}`, 'about:blank',
-  ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
-  let browserError = '';
-  chrome.stderr.on('data', data => { browserError += data; });
-  let pages;
-  for (let i = 0; i < 80; i++) {
-    try { pages = await (await fetch('http://127.0.0.1:9353/json')).json(); break; }
-    catch { await delay(100); }
-  }
-  assert(pages, 'Chrome unavailable: ' + browserError);
-  ws = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl);
-  await new Promise(resolve => ws.onopen = resolve);
-  let id = 0;
-  const pending = new Map(), errors = [];
-  ws.onmessage = event => {
-    const message = JSON.parse(event.data);
-    if (message.id) {
-      const request = pending.get(message.id); pending.delete(message.id);
-      message.error ? request.reject(message.error) : request.resolve(message.result);
-    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
-  };
-  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
-    pending.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params }));
-  });
-  const ev = async expression => {
-    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
-    return result.result?.value;
-  };
-  const until = async expression => {
-    for (let i = 0; i < 160; i++) { if (await ev(expression)) return; await delay(30); }
-    throw Error('Timed out: ' + expression + '\n' + JSON.stringify(await ev(`({animation:state.cheatChoiceAnimating,options:state.pendingCheatOptions.map(c=>c?.id),flyout:document.getElementById('cheat-choice-flyout')?.outerHTML,held:state.cheats.map(c=>c.id)})`)));
-  };
+  browser = await chromium.launch();
+  const context = await browser.newContext({ viewport:{width:390, height:844}, isMobile:true, hasTouch:true });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const cdp = (method, params = {}) => session.send(method, params);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const ev = expression => page.evaluate(expression);
+  const until = expression => page.waitForFunction(expression, null, {timeout:10000});
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
   await cdp('Network.setBlockedURLs', { urls: ['*service-worker.js', '*supabase.co/*'] });
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hl_prototype_tutorial_completed_v1','1');` });
   await cdp('Page.navigate', { url: 'http://127.0.0.1:5252/index.html?view=play&deck=blue&level=1' });
   await until(`typeof makeGuess === 'function' && document.readyState === 'complete'`);
   // The shell finishes mounting the game after its scripts become available.
-  await delay(1500);
+  await until('document.body.dataset.appView === "play"');
   const reset = async (extra = '') => ev(`
     clearPendingRevealTimers(); clearPendingCheatChoiceTimer(); clearPendingPowerChoiceTimer();
     state = createEmptyState(); Object.assign(state, {
@@ -130,4 +103,4 @@ let chrome, ws;
   }
   assert.deepEqual(errors, []);
 })().catch(error => { console.error(error); process.exitCode = 1; })
-  .finally(() => { ws?.close(); chrome?.kill(); });
+  .finally(() => browser?.close());

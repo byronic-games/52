@@ -3,13 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#141218">
+  <meta name="theme-color" content="#dbf1fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="52!">
+  <script src="js/load-recovery.js?v=20261224w"></script>
   <title>52!</title>
-  <script src="js/load-recovery.js?v=20261021c"></script>
+  <meta name="description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <link rel="canonical" href="https://onelifeleft.com/52/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="52!">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="52! – Higher or Lower">
+  <meta property="og:description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <meta property="og:url" content="https://onelifeleft.com/52/">
+  <meta property="og:image" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta property="og:image:secure_url" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Can you clear the deck? A smiling Ace of Hearts next to a blue card with eyes.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="52! – Higher or Lower">
+  <meta name="twitter:description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <meta name="twitter:image" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta name="twitter:image:alt" content="Can you clear the deck? A smiling Ace of Hearts next to a blue card with eyes.">
   <script>
     if (location.protocol !== "file:") {
       const manifest = document.createElement("link");
@@ -18,13 +37,13 @@
       document.head.appendChild(manifest);
     }
   </script>
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app-shell.css?v=20261021c">
-  <script defer src="js/artwork.js?v=20261021c"></script>
+  <link rel="icon" href="favicon.ico?v=20261224w" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/png" href="images/icons/favicon-16.png?v=20261224w" sizes="16x16">
+  <link rel="icon" type="image/png" href="images/icons/favicon-32.png?v=20261224w" sizes="32x32">
+  <link rel="icon" href="icon.svg?v=20261224w" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png?v=20261224w">
+  <link rel="preload" href="images/fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app-shell.css?v=20261224w">
 </head>
 <body>
   <div id="app-root" class="app-shell">
@@ -33,21 +52,8 @@
       <div id="top-crowns" class="top-crowns" aria-label="Collected crowns" hidden></div>
       <div class="app-xp" aria-live="polite"><span id="top-experience-value">0</span><span>XP</span></div>
       <div class="app-top-actions">
-        <button id="top-shop-btn" class="icon-btn" type="button" aria-label="Shop">
-          <svg class="sf-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-            <path d="M4.5 6.25h2.7l2.1 10.35a2.2 2.2 0 0 0 2.16 1.77h8.42a2.2 2.2 0 0 0 2.08-1.5l2-6.08H8.14" />
-            <path d="M11.35 22.15h.05M20.75 22.15h.05" />
-            <circle cx="11.38" cy="22.15" r="1.05" />
-            <circle cx="20.78" cy="22.15" r="1.05" />
-          </svg>
-        </button>
-        <button id="top-profile-btn" class="icon-btn" type="button" aria-label="Profile">
-          <svg class="sf-icon" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-            <circle cx="14" cy="14" r="10.25" />
-            <circle cx="14" cy="10.8" r="3.15" />
-            <path d="M7.4 21.55c1.1-3.1 3.42-4.78 6.6-4.78s5.5 1.68 6.6 4.78" />
-          </svg>
-        </button>
+        <button id="top-shop-btn" class="icon-btn" type="button" title="Card backs" aria-label="Card backs"></button>
+        <button id="top-profile-btn" class="icon-btn" type="button" title="Profile" aria-label="Profile"></button>
         <div class="app-menu-wrap">
           <button id="top-menu-btn" class="icon-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="shell-menu"><span class="hamburger-glyph" aria-hidden="true">☰</span></button>
           <div id="shell-menu" class="shell-menu hidden" aria-hidden="true">
@@ -65,28 +71,14 @@
     <main class="app-views">
       <section class="app-view home-view" data-view="home" aria-hidden="false">
         <div class="home-hero">
-          <div class="home-logo">
-            <img src="images/52logo.png" alt="52!" width="1222" height="1222">
-          </div>
-          <p class="home-intro">
-            The number of ways to thoroughly shuffle a pack of playing cards is so large it is almost certain the resulting deck has never existed before.
-            <span>52 cards sit before you. No-one in human history has ever correctly guessed whether each card is higher or lower than the last.</span>
-            <strong>Can you?</strong>
-          </p>
+          <h1 class="home-logo" aria-label="52!"><span>5</span><span>2</span><span>!</span></h1>
+          <div class="home-hand" aria-hidden="true"></div>
+          <button class="home-intro" type="button"></button>
         </div>
         <div class="home-actions">
-          <button id="home-play-btn" class="tile-btn play" type="button">
-            <span class="tile-symbol">♠</span>
-            <span class="tile-title">Play</span>
-          </button>
-          <button id="home-daily-btn" class="tile-btn daily" type="button">
-            <span class="tile-symbol">♦</span>
-            <span class="tile-title">Daily</span>
-          </button>
-          <button id="home-collection-btn" class="tile-btn collection" type="button">
-            <span class="tile-symbol">★</span>
-            <span class="tile-title">Collection</span>
-          </button>
+          <button id="home-play-btn" class="tile-btn primary-btn play" type="button">Play</button>
+          <button id="home-daily-btn" class="tile-btn daily" type="button"><span class="tile-title">Daily</span></button>
+          <button id="home-collection-btn" class="tile-btn collection" type="button"><span class="tile-title">Collection</span></button>
         </div>
       </section>
 
@@ -110,51 +102,6 @@
       <section class="app-view panel-view collection-view" data-view="collection" aria-hidden="true">
         <div id="collection-body" class="panel-body collection-layout"></div>
       </section>
-
-      <section class="app-view panel-view" data-view="shop" aria-hidden="true">
-        <header class="panel-head">
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <h1 class="panel-title">Shop</h1>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-        </header>
-        <div id="shop-body" class="panel-body shop-layout"></div>
-      </section>
-
-      <section class="app-view panel-view" data-view="profile" aria-hidden="true">
-        <header class="panel-head">
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <h1 class="panel-title">Profile</h1>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-        </header>
-        <div id="profile-body" class="panel-body"></div>
-      </section>
-
-      <section class="app-view panel-view" data-view="settings" aria-hidden="true">
-        <header class="panel-head">
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <h1 class="panel-title">Settings</h1>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-        </header>
-        <div id="settings-body" class="panel-body"></div>
-      </section>
-
-      <section class="app-view panel-view" data-view="deck" aria-hidden="true">
-        <header class="panel-head">
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <h1 class="panel-title">Deck</h1>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-        </header>
-        <div id="deck-body" class="panel-body"></div>
-      </section>
-
-      <section class="app-view panel-view" data-view="help" aria-hidden="true">
-        <header class="panel-head">
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-          <h1 class="panel-title">Help</h1>
-          <span class="panel-head-spacer" aria-hidden="true"></span>
-        </header>
-        <div id="help-body" class="panel-body"></div>
-      </section>
     </main>
 
     <div id="shell-modal" class="shell-modal hidden" aria-hidden="true">
@@ -167,22 +114,26 @@
     </div>
   </div>
 
-  <script src="js/fullscreen.js?v=20261021c"></script>
-  <script src="js/constants.js?v=20261021c"></script>
-  <script src="js/storage.js?v=20261021c"></script>
-  <script src="js/card-back-catalog-overrides.js?v=20261021c"></script>
-  <script src="js/cosmetics.js?v=20261021c"></script>
-  <script src="js/powers.js?v=20261021c"></script>
-  <script src="js/cheats.js?v=20261021c"></script>
-  <script src="js/cheat-balance-overrides.js?v=20261021c"></script>
-  <script src="js/apply-cheat-balance-overrides.js?v=20261021c"></script>
-  <script src="js/leaderboard.js?v=20261021c"></script>
-  <script src="js/daily.js?v=20261021c"></script>
-  <script src="js/item-stats.js?v=20261021c"></script>
-  <script src="js/text-catalog-overrides.js?v=20261021c"></script>
-  <script src="js/text-catalog.js?v=20261021c"></script>
-  <script src="js/app-strings.js?v=20261021c"></script>
-  <script src="js/app-shell.js?v=20261021c"></script>
-  <script src="js/pwa-update.js?v=20261021c"></script>
+  <script src="js/fullscreen.js?v=20261224w"></script>
+  <script src="js/constants.js?v=20261224w"></script>
+  <script src="js/storage.js?v=20261224w"></script>
+  <script src="js/card-back-catalog-overrides.js?v=20261224w"></script>
+  <script src="js/cosmetics.js?v=20261224w"></script>
+  <script src="js/powers.js?v=20261224w"></script>
+  <script src="js/cheats.js?v=20261224w"></script>
+  <script src="js/cheat-balance-overrides.js?v=20261224w"></script>
+  <script src="js/apply-cheat-balance-overrides.js?v=20261224w"></script>
+  <script src="js/leaderboard.js?v=20261224w"></script>
+  <script src="js/daily.js?v=20261224w"></script>
+  <script src="js/item-stats.js?v=20261224w"></script>
+  <script src="js/text-catalog-overrides.js?v=20261224w"></script>
+  <script src="js/text-catalog.js?v=20261224w"></script>
+  <script src="js/app-strings.js?v=20261224w"></script>
+  <script src="js/pips.js?v=20261224w"></script>
+  <script src="js/pips-backs.js?v=20261224w"></script>
+  <script src="js/pips-items.js?v=20261224w"></script>
+  <script src="js/pips-fx.js?v=20261224w"></script>
+  <script src="js/app-shell.js?v=20261224w"></script>
+  <script src="js/pwa-update.js?v=20261224w"></script>
 </body>
 </html>

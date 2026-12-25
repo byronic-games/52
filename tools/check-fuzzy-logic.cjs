@@ -1,52 +1,25 @@
-// Run with the local server on port 5252. Uses the real game in Chrome.
-const { spawn } = require('node:child_process');
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const assert = require('node:assert/strict');
+// Use the local 52! server and an isolated Playwright profile.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
 const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-let chrome, ws;
+let browser;
 (async () => {
-  chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
-    '--headless=new', '--no-first-run', '--remote-debugging-port=9355',
-    `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), '52-fuzzy-'))}`, 'about:blank',
-  ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
-  let browserError = '';
-  chrome.stderr.on('data', data => { browserError += data; });
-  let pages;
-  for (let i = 0; i < 80; i++) {
-    try { pages = await (await fetch('http://127.0.0.1:9355/json')).json(); break; }
-    catch { await delay(100); }
-  }
-  assert(pages, 'Chrome unavailable: ' + browserError);
-  ws = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl);
-  await new Promise(resolve => ws.onopen = resolve);
-  let id = 0;
-  const pending = new Map(), errors = [];
-  ws.onmessage = event => {
-    const message = JSON.parse(event.data);
-    if (message.id) {
-      const request = pending.get(message.id); pending.delete(message.id);
-      message.error ? request.reject(message.error) : request.resolve(message.result);
-    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
-  };
-  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
-    pending.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params }));
-  });
-  const ev = async expression => {
-    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
-    return result.result?.value;
-  };
-  const until = async expression => {
-    for (let i = 0; i < 160; i++) { if (await ev(expression)) return; await delay(30); }
-    throw Error('Timed out: ' + expression + '\n' + JSON.stringify(await ev(`({animation:state.cheatChoiceAnimating,options:state.pendingCheatOptions.map(c=>c?.id),flyout:document.getElementById('cheat-choice-flyout')?.outerHTML,held:state.cheats.map(c=>c.id)})`)));
-  };
+  browser = await chromium.launch();
+  const context = await browser.newContext({ viewport:{width:390, height:844}, isMobile:true, hasTouch:true });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const cdp = (method, params = {}) => session.send(method, params);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const ev = expression => page.evaluate(expression);
+  const until = expression => page.waitForFunction(expression, null, {timeout:10000});
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
   await cdp('Network.setBlockedURLs', { urls: ['*service-worker.js', '*supabase.co/*'] });
   await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hl_prototype_tutorial_completed_v1','1');` });
   await cdp('Page.navigate', { url: 'http://127.0.0.1:5252/index.html?view=play&deck=blue&level=1' });
   await until(`typeof makeGuess === 'function' && document.readyState === 'complete'`);
   // The shell finishes mounting the game after its scripts become available.
-  await delay(1500);
+  await until('document.body.dataset.appView === "play"');
   const reset = async (extra = '') => ev(`
     clearPendingRevealTimers(); clearPendingCheatChoiceTimer(); clearPendingPowerChoiceTimer();
     state = createEmptyState(); Object.assign(state, {
@@ -64,7 +37,7 @@ let chrome, ws;
   // The real selection and use controls must discover, consume and activate it.
   await prepareCards([8,7,8,5,10], `state.devMode=false; state.pendingCheatOptions=[CHEATS.find(c=>c.id==='fuzzy_logic')]; state.cheatChoiceLockedUntil=0; render()`);
   await delay(150);
-  assert(await ev(`(()=>{const icon=document.querySelector('#cheat-choice-list [data-artwork="cheats/fuzzy_logic"]');return icon.textContent==='\u00b11'&&!icon.classList.contains('artist-art-loaded')&&getComputedStyle(icon).color!=='rgba(0, 0, 0, 0)'})()`));
+  assert.equal(await ev(`document.querySelector('#cheat-choice-list .pip-item text')?.textContent`), '±1');
   assert(await ev(`getLegendaryCheatOptions(100,'FUZZY-OFFER',true).some(c=>c.id==='fuzzy_logic')`));
   // Fuzzy Logic is still available before picking it.
   assert(await ev(`getEligibleCheatPool().some(c=>c.id==='fuzzy_logic')`));
@@ -121,20 +94,13 @@ let chrome, ws;
   assert.equal(await ev('state.fuzzyLogicActive'), false);
   console.log('PASS session snapshot, Save Scum, stripped-effects reset and fresh-run reset.');
 
-  // Collection entries are paginated; locate and select the new Legendary.
   await ev(`window.appShellNavigate('collection',{type:'cheat'}); true`);
-  await until(`document.querySelector('#collection-body .item-grid')`);
-  for (let i=0;i<30;i++) {
-    if(await ev(`!!document.querySelector('#collection-body [data-id="fuzzy_logic"]')`)) break;
-    await ev(`document.getElementById('collection-next-page').click(); true`);
-  }
-  await ev(`document.querySelector('#collection-body [data-id="fuzzy_logic"]').click(); true`);
-  assert.equal(await ev(`document.querySelector('.collection-info .info-title').textContent`), 'Fuzzy Logic');
-  assert(await ev(`document.querySelector('.collection-info .info-meta').textContent.toLowerCase().includes('legendary')`));
-  assert(await ev(`document.querySelector('.collection-info .info-desc').textContent.includes('rest of this run')`));
-  await delay(200);
-  assert(await ev(`(()=>{const el=document.querySelector('.collection-info .info-symbol');return el.textContent.trim()&&!el.classList.contains('artist-art-loaded')})()`));
-  console.log('PASS in-game collection name, Legendary rarity, rules, usage and missing-art fallback.');
+  await page.locator('#collection-body [data-id="fuzzy_logic"]').click();
+  assert.equal(await page.locator('.collection-info h2').innerText(), 'Fuzzy Logic');
+  assert.match(await page.locator('.collection-info .info-meta').innerText(), /legendary/i);
+  assert.match(await page.locator('.collection-info .info-desc').innerText(), /rest of this run/);
+  assert.equal(await page.locator('.collection-info .pip-item text').textContent(), '±1');
+  console.log('PASS in-game collection name, Legendary rarity, rules and shield.');
 
   await cdp('Page.navigate', {url:'http://127.0.0.1:5252/cheat-index.html'});
   await until(`!!document.querySelector('[data-id="fuzzy_logic"][data-field="name"]')`);
@@ -145,4 +111,4 @@ let chrome, ws;
   console.log('PASS web catalog manager and canonical CSV.');
   assert.deepEqual(errors, []);
 })().catch(error => { console.error(error); process.exitCode = 1; })
-  .finally(() => { ws?.close(); chrome?.kill(); });
+  .finally(() => browser?.close());

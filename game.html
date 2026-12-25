@@ -3,12 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <meta name="theme-color" content="#120b1a">
+  <meta name="theme-color" content="#dbf1fc">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="52!">
   <title>52! - Higher / Lower</title>
+  <meta name="description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <link rel="canonical" href="https://onelifeleft.com/52/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="52!">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:title" content="52! – Higher or Lower">
+  <meta property="og:description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <meta property="og:url" content="https://onelifeleft.com/52/">
+  <meta property="og:image" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta property="og:image:secure_url" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Can you clear the deck? A smiling Ace of Hearts next to a blue card with eyes.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="52! – Higher or Lower">
+  <meta name="twitter:description" content="Guess higher or lower, collect Cheats and Powers, and chase six crowns across five decks and the Daily.">
+  <meta name="twitter:image" content="https://onelifeleft.com/52/images/share/play.png">
+  <meta name="twitter:image:alt" content="Can you clear the deck? A smiling Ace of Hearts next to a blue card with eyes.">
   <script>
     // game.html is an internal fragment loaded by the app shell. Send direct visits
     // through the shell so players only ever use the shell navigation.
@@ -19,13 +38,13 @@
     }
   </script>
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Space+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261021c">
-  <script defer src="js/artwork.js?v=20261021c"></script>
+  <link rel="icon" href="favicon.ico?v=20261224w" sizes="16x16 32x32 48x48 64x64">
+  <link rel="icon" type="image/png" href="images/icons/favicon-16.png?v=20261224w" sizes="16x16">
+  <link rel="icon" type="image/png" href="images/icons/favicon-32.png?v=20261224w" sizes="32x32">
+  <link rel="icon" href="icon.svg?v=20261224w" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="images/icons/apple-touch-icon.png?v=20261224w">
+  <link rel="stylesheet" href="app-shell.css?v=20261224w">
+  <link rel="stylesheet" href="styles.css?v=20261224w">
 </head>
 <body class="game-page">
   <div id="orientation-overlay" aria-hidden="true">
@@ -35,34 +54,20 @@
     </div>
   </div>
   <div id="game-shell">
-    <div class="bg-orb bg-orb-a"></div>
-    <div class="bg-orb bg-orb-b"></div>
-
     <div id="game">
-      <div id="victory-confetti" aria-hidden="true"></div>
-      <header id="app-header">
-        <div class="header-mainline">
-          <h1 id="brand-title">52!</h1>
-          <button id="header-power-chip" class="header-power-chip" type="button" aria-label="Starting power details">
-            <svg class="power-shield-svg" viewBox="0 0 100 128" aria-hidden="true" focusable="false">
-              <path class="power-shield-fill" d="M50 121 C24 110 10 82 9 41 L9 18 C31 13 69 13 91 18 L91 41 C90 82 76 110 50 121 Z"></path>
-            </svg>
-            <span id="header-power-glyph">·</span>
-          </button>
-        </div>
-      </header>
-
       <main id="main-layout">
-        <div class="layout-spacer layout-spacer-cards-top" aria-hidden="true"></div>
-        <div id="run-message-row">
-          <div id="message-bar"></div>
-          <div id="header-energy-metric" class="run-energy-chip" hidden aria-live="polite">
-            <span class="run-energy-chip-label">Energy</span>
-            <span id="energy-value" class="run-energy-chip-value">0</span>
+        <div id="run-progress">
+          <div id="seen-grid-label" aria-live="polite">0/52</div>
+          <div class="run-metrics">
+            <div id="header-energy-metric" class="run-energy-chip" hidden aria-live="polite">
+              <span class="run-energy-chip-label">Energy</span>
+              <span id="energy-value" class="run-energy-chip-value">0</span>
+            </div>
+            <div id="joker-count"></div>
           </div>
-          <button id="run-log-btn" class="run-log-button" type="button" aria-label="Open run log">Log</button>
+          <div id="cheat-progress" role="progressbar" aria-label="Progress to next Cheat" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" hidden></div>
         </div>
-        <div class="layout-gap layout-gap-message-cards" aria-hidden="true"></div>
+        <div id="run-message-row"><div id="message-bar" role="status"></div></div>
         <section id="play-area">
           <div id="card-row">
             <div class="play-stack play-stack-current">
@@ -84,23 +89,17 @@
               </div>
             </div>
 
-            <div id="victory-banner" aria-live="polite"></div>
-            <div id="game-over-detail" aria-live="polite"></div>
           </div>
         </section>
-        <div class="layout-spacer layout-spacer-cards-bottom" aria-hidden="true"></div>
-
-        <div class="layout-gap layout-gap-info-cheats" aria-hidden="true"></div>
-
+        <div id="game-over-detail" aria-live="polite"></div>
         <section id="cheats-panel">
-          <div id="cheat-progress" role="progressbar" aria-label="Progress to next Cheat" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" hidden></div>
           <button id="nudge-down-btn" class="cheat-button nudge-cheat-button nudge-arrow nudge-down-control common" type="button" aria-label="Nudge Down">
-            <div class="cheat-icon nudge-symbol" aria-hidden="true">&darr;</div>
+            <div class="cheat-icon nudge-symbol" aria-hidden="true">−</div>
             <div class="cheat-name"><span>Nudge</span><span>Down</span></div>
             <div class="cheat-count-label nudge-charge-label"><span id="nudge-down-count" class="nudge-charge-number">0</span><span class="nudge-charge-word">charges</span></div>
           </button>
           <button id="nudge-up-btn" class="cheat-button nudge-cheat-button nudge-arrow nudge-up-control common" type="button" aria-label="Nudge Up">
-            <div class="cheat-icon nudge-symbol" aria-hidden="true">&uarr;</div>
+            <div class="cheat-icon nudge-symbol" aria-hidden="true">+</div>
             <div class="cheat-name"><span>Nudge</span><span>Up</span></div>
             <div class="cheat-count-label nudge-charge-label"><span id="nudge-up-count" class="nudge-charge-number">0</span><span class="nudge-charge-word">charges</span></div>
           </button>
@@ -114,19 +113,17 @@
           <button id="lower-btn" type="button">Lower</button>
           <button id="higher-btn" type="button">Higher</button>
         </div>
-        <div class="layout-spacer layout-spacer-buttons-bottom" aria-hidden="true"></div>
 
         <section id="memory-panel">
           <div id="seen-grid-wrap">
             <div id="seen-grid-stats">
-              <div id="seen-grid-label">FOUND: 0/52</div>
-              <div id="joker-count" aria-hidden="true"></div>
-              <div id="best-score">BEST: 0</div>
+              <span id="run-type"></span>
+              <span id="best-score">Best 0</span>
+              <button id="run-log-btn" type="button" aria-label="Open run log">Log</button>
             </div>
             <div id="seen-grid"></div>
           </div>
         </section>
-        <div class="layout-spacer layout-spacer-grid-bottom" aria-hidden="true"></div>
       </main>
 
       <div id="game-howto-modal" class="hidden" aria-hidden="true">
@@ -148,7 +145,7 @@
               <li>Pick <strong>Higher</strong> or <strong>Lower</strong> for the next card. Equal values are safe.</li>
               <li>Aces are low unless a Power changes that. Jacks are 11, Queens are 12, and Kings are 13.</li>
               <li>A wrong guess ends the run immediately.</li>
-              <li>The message bar explains saves, rewards, Joker effects, and anything unusual.</li>
+              <li>Tap a clue or result above the cards to read the full entry in your run log.</li>
               <li>The grid records found cards so you can judge what may still be hidden.</li>
             </ul>
           </div>
@@ -221,14 +218,6 @@
               <input id="settings-tutorial-toggle" type="checkbox">
             </label>
 
-            <label class="settings-row" for="settings-visuals-select">
-              <span>Visuals</span>
-              <select id="settings-visuals-select">
-                <option value="new" selected>NEW</option>
-                <option value="neon">NEON</option>
-              </select>
-            </label>
-
             <label class="settings-row" for="settings-button-order-select">
               <span>Buttons</span>
               <select id="settings-button-order-select">
@@ -297,7 +286,7 @@
       <div id="cheat-choice-container" class="hidden" aria-hidden="true">
         <div class="choice-backdrop"></div>
         <div class="choice-modal">
-          <div class="choice-title">Choose Your Cheat</div>
+          <div class="choice-title">Pick a Cheat</div>
           <div id="cheat-choice-current-card" class="choice-current-card hidden" aria-live="polite"></div>
           <div id="cheat-choice-list"></div>
           <div id="cheat-choice-info" class="cheat-choice-info" aria-live="polite"></div>
@@ -357,24 +346,29 @@
     </div>
   </div>
 
-  <script src="js/fullscreen.js?v=20261021c"></script>
-  <script src="js/constants.js?v=20261021c"></script>
-  <script src="js/storage.js?v=20261021c"></script>
-  <script src="js/card-back-catalog-overrides.js?v=20261021c"></script>
-  <script src="js/cosmetics.js?v=20261021c"></script>
-  <script src="js/state.js?v=20261021c"></script>
-  <script src="js/powers.js?v=20261021c"></script>
-  <script src="js/cheats.js?v=20261021c"></script>
-  <script src="js/cheat-balance-overrides.js?v=20261021c"></script>
-  <script src="js/apply-cheat-balance-overrides.js?v=20261021c"></script>
-  <script src="js/leaderboard.js?v=20261021c"></script>
-  <script src="js/daily.js?v=20261021c"></script>
-  <script src="js/text-catalog-overrides.js?v=20261021c"></script>
-  <script src="js/text-catalog.js?v=20261021c"></script>
-  <script src="js/logic.js?v=20261021c"></script>
-  <script src="js/render.js?v=20261021c"></script>
-  <script src="js/input.js?v=20261021c"></script>
-  <script src="js/main.js?v=20261021c"></script>
-  <script src="js/pwa-update.js?v=20261021c"></script>
+  <script src="js/fullscreen.js?v=20261224w"></script>
+  <script src="js/constants.js?v=20261224w"></script>
+  <script src="js/storage.js?v=20261224w"></script>
+  <script src="js/card-back-catalog-overrides.js?v=20261224w"></script>
+  <script src="js/cosmetics.js?v=20261224w"></script>
+  <script src="js/state.js?v=20261224w"></script>
+  <script src="js/powers.js?v=20261224w"></script>
+  <script src="js/cheats.js?v=20261224w"></script>
+  <script src="js/cheat-balance-overrides.js?v=20261224w"></script>
+  <script src="js/apply-cheat-balance-overrides.js?v=20261224w"></script>
+  <script src="js/leaderboard.js?v=20261224w"></script>
+  <script src="js/daily.js?v=20261224w"></script>
+  <script src="js/text-catalog-overrides.js?v=20261224w"></script>
+  <script src="js/text-catalog.js?v=20261224w"></script>
+  <script src="js/item-stats.js?v=20261224w"></script>
+  <script src="js/pips.js?v=20261224w"></script>
+  <script src="js/pips-backs.js?v=20261224w"></script>
+  <script src="js/pips-items.js?v=20261224w"></script>
+  <script src="js/pips-fx.js?v=20261224w"></script>
+  <script src="js/logic.js?v=20261224w"></script>
+  <script src="js/render.js?v=20261224w"></script>
+  <script src="js/input.js?v=20261224w"></script>
+  <script src="js/main.js?v=20261224w"></script>
+  <script src="js/pwa-update.js?v=20261224w"></script>
 </body>
 </html>

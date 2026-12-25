@@ -5,10 +5,18 @@
   "scripts": {
     "start": "node tools/local-server.cjs --open",
     "deploy": "./scripts/deploy.sh",
-    "ios:sync": "rsync -a --delete artwork.css app-shell.css cheat-index.css cheat-index.html daily.css daily.html game.html heroes.css heroes.html icon.svg images index.html intro.css js manifest.webmanifest profile.css profile.html repair.html service-worker.js settings.css settings.html shop.css shop.html styles.css www/ && mkdir -p www/artwork && cp artwork/asset-manifest.json www/artwork/asset-manifest.json && npx cap sync ios",
+    "deploy:beta": "./scripts/deploy.sh --beta",
+    "native:stage": "node tools/stage-native.cjs",
+    "ios:sync:beta": "npm run native:stage && cap sync ios",
+    "android:sync": "npm run native:stage && cap sync android",
+    "android:sign": "node tools/sign-android-beta.cjs",
+    "android:apk": "npm run android:sync && (cd android && ./gradlew :app:assembleBeta) && npm run android:sign",
+    "android:open": "cap open android",
+    "ios:sync": "rsync -a --delete app-shell.css cheat-index.css cheat-index.html daily.css daily.html game.html heroes.css heroes.html favicon.ico icon.svg images index.html intro.css js manifest.webmanifest profile.css profile.html repair.html service-worker.js settings.css settings.html shop.css shop.html styles.css www/ && npx cap sync ios",
     "ios:open": "npx cap open ios"
   },
   "dependencies": {
+    "@capacitor/android": "8.5.0",
     "@capacitor/core": "^8.5.0",
     "@capacitor/ios": "^8.5.0"
   },

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">52!</string>
+    <string name="title_activity_main">52!</string>
+    <string name="package_name">com.onelifeleft.fiftytwo</string>
+    <string name="custom_url_scheme">com.onelifeleft.fiftytwo</string>
+</resources>

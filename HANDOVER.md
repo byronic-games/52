@@ -100,8 +100,8 @@
 
 ## Crown/Leaderboard Rules (Current)
 - Daily board should render crowns from row-backed enrichment only (not viewer-local state).
-- Blue/Green/Red crowns from existing Supabase clear booleans. Yellow/Orange/Black clears are tracked locally, but the current Supabase crown schema has not been extended for those newer deck colors.
-- Gold daily crown from durable daily clear signal and legacy fallback logic.
+- The six crowns cover the five decks and the Daily. Orange uses the existing Red field. The `crown_summary` tokens for Yellow (💛👑) and Black (⚫👑) preserve the existing database schema.
+- Daily keeps its original 🟡👑 token and its stored clear count. Previous Yellow and Black wins grant their new crowns on load.
 
 ## Quick "Do First" For New AI
 1. Run `RUNBOOK.md` smoke checks.

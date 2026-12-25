@@ -3,21 +3,21 @@
     const root = document.getElementById("app-root");
     if (root) {
       const message = document.createElement("main");
-      message.style.cssText = "max-width:440px;margin:15vh auto;padding:24px;font:16px/1.6 Inter,sans-serif;color:#fff";
+      message.style.cssText = "max-width:440px;margin:15vh auto;padding:24px;font:16px/1.6 Fredoka,sans-serif;color:#183b65";
       const title = document.createElement("h1");
       title.textContent = "Open 52! with its launcher";
       const instructions = document.createElement("p");
       instructions.textContent = "Double-click Play 52.cmd in the game folder. It starts the local server and opens the game. Keep its window open while playing.";
       const link = document.createElement("a");
       link.href = `http://127.0.0.1:5252/index.html${window.location.search}${window.location.hash}`;
-      link.style.color = "#fde68a";
+      link.style.color = "#174cb4";
       link.textContent = "Server already running? Open the game";
       message.append(title, instructions, link);
       root.replaceChildren(message);
     }
     return;
   }
-  const ASSET_VERSION = "20261021c";
+  const ASSET_VERSION = "20261224w";
   const VIEW_TITLES = {
     home: APP_STRINGS.nav.home,
     setup: APP_STRINGS.nav.play,
@@ -33,28 +33,20 @@
   const GAME_SCRIPT_SOURCES = [
     `js/state.js?v=${ASSET_VERSION}`,
     `js/logic.js?v=${ASSET_VERSION}`,
+    `js/pips-feedback.js?v=${ASSET_VERSION}`,
     `js/render.js?v=${ASSET_VERSION}`,
     `js/input.js?v=${ASSET_VERSION}`,
     `js/main.js?v=${ASSET_VERSION}`,
   ];
   const PAGE_SIZE = 10;
   const DAILY_BOARD_PAGE_SIZE = 5;
-  const COLLECTION_FALLBACK_PAGE_SIZE = 20;
-  const SHELL_POWER_SHIELD_SVG = `
-    <svg class="top-power-shield-svg" viewBox="0 0 100 128" aria-hidden="true" focusable="false">
-      <path class="top-power-shield-fill" d="M50 121 C24 110 10 82 9 41 L9 18 C31 13 69 13 91 18 L91 41 C90 82 76 110 50 121 Z"></path>
-    </svg>
-  `;
   const DAILY_WEEKDAY_LABELS = ["M", "T", "W", "T", "F", "S", "S"];
   const DAILY_MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   const app = {
     view: "home",
-    collectionType: "cheat",
-    collectionFilter: "all",
-    collectionPage: 0,
+    collectionType: "back",
     selectedCollectionId: "",
-    shopIndex: 0,
     profileTab: "stats",
     boardPage: 0,
     scoresTab: "daily",
@@ -161,26 +153,16 @@
   }
 
   function buildShellPowerStackMarkup(powerIds, pendingPowerId = "") {
-    const ids = Array.isArray(powerIds) ? powerIds : [];
-    const center = (ids.length - 1) / 2;
-    const spacing = ids.length <= 3 ? 8 : 6;
-    return `
-      <span class="top-power-stack" aria-hidden="true">
-        ${ids.map((powerId, index) => {
-          const power = getPowerById(powerId);
-          const offset = Math.round((index - center) * spacing);
-          const scale = Math.max(0.84, 1 - Math.max(0, ids.length - 3) * 0.035);
-          const pendingClass = pendingPowerId && powerId === pendingPowerId ? " pending-power-target" : "";
-          return `
-            <span class="top-power-stack-item ${power?.rarity || "common"}${pendingClass}" style="--power-offset: ${offset}px; --power-scale: ${scale}; z-index: ${index + 1};">
-              ${SHELL_POWER_SHIELD_SVG}
-              <span class="top-power-stack-glyph" data-artwork="powers/${powerId}">${escapeHtml(getPowerIcon(powerId))}</span>
-            </span>`;
-        }).join("")}
+    return `<span class="top-power-stack" aria-hidden="true">
+      ${powerIds.map(id => `<span data-power-id="${escapeHtml(id)}"
+        class="top-power-stack-item${pendingPowerId === id ? " pending-power-target" : ""}"
+        title="${escapeHtml(getPowerById(id)?.name || "")}">${PipsItem.draw(id)}</span>`).join("")}
       </span>`;
   }
 
   function refreshTopBar() {
+    if (app.view === "play" && typeof isRevealConcealed === "function" && isRevealConcealed()) return;
+    if (app.view === "home" && document.querySelector(".home-intro").dataset.date !== getTodayKey()) refreshHomeGoal();
     if (xpEl && typeof loadExperience === "function") {
       let value = loadExperience();
       try {
@@ -195,24 +177,36 @@
         value = loadExperience();
       }
       xpEl.textContent = String(value);
+      xpEl.closest(".app-xp").classList.toggle("long-balance", value >= 10000);
+      xpEl.closest(".app-xp").hidden = app.view === "play" && !loadExperienceDisplayEnabled();
     }
     if (topCrownsEl) {
       const powerIds = getShellVisiblePowerIds();
       if (app.view === "play") {
+        delete topCrownsEl.dataset.crowns;
         const pendingPowerId = getShellPendingPowerId();
         const powers = powerIds.map((powerId) => getPowerById(powerId)?.name).filter(Boolean).join(", ");
         topCrownsEl.classList.add("is-power-stack");
+        topCrownsEl.tabIndex = powerIds.length ? 0 : -1;
         topCrownsEl.setAttribute("aria-label", powers ? `Active powers: ${powers}` : "No active powers");
-        topCrownsEl.innerHTML = powerIds.length ? buildShellPowerStackMarkup(powerIds, pendingPowerId) : "";
+        const key = powerIds.join(",") + "|" + pendingPowerId;
+        if (topCrownsEl.dataset.stack !== key) {
+          topCrownsEl.dataset.stack = key;
+          topCrownsEl.innerHTML = powerIds.length ? buildShellPowerStackMarkup(powerIds, pendingPowerId) : "";
+        }
         topCrownsEl.hidden = !powerIds.length;
       } else {
-        const crowns = typeof getCrownBadgesHtml === "function" && typeof getLocalCrownSnapshot === "function"
-          ? getCrownBadgesHtml(getLocalCrownSnapshot())
-          : "";
+        const crowns = getLocalCrownSnapshot();
+        if (topCrownsEl.dataset.crowns === crowns.summary) return;
+        topCrownsEl.dataset.crowns = crowns.summary;
+        delete topCrownsEl.dataset.stack;
         topCrownsEl.classList.remove("is-power-stack");
+        topCrownsEl.removeAttribute("tabindex");
+        topCrownsEl.dataset.tooltipEnabled = "0";
         topCrownsEl.setAttribute("aria-label", "Collected crowns");
-        topCrownsEl.innerHTML = crowns || "";
-        topCrownsEl.hidden = !crowns;
+        topCrownsEl.innerHTML = crowns.summary
+          ? `<button class="crown-link" type="button" aria-label="View collected crowns">${getCrownBadgesHtml(crowns)}</button>` : "";
+        topCrownsEl.hidden = !crowns.summary;
       }
     }
   }
@@ -225,14 +219,8 @@
     homeBtn.classList.toggle("is-home-glyph", !isHome);
     homeBtn.setAttribute("aria-label", isHome ? "Home" : "Return home");
     homeBtn.setAttribute("title", isHome ? "52!" : "Home");
-    if (isHome) {
-      homeBtn.textContent = "52!";
-      return;
-    }
-    homeBtn.innerHTML = `
-      <svg class="home-glyph" viewBox="0 0 28 28" aria-hidden="true" focusable="false">
-        <path d="M5.7 12.35 12.95 6c.6-.52 1.5-.52 2.1 0l7.25 6.35c.48.42.54 1.15.12 1.64-.42.48-1.15.54-1.64.12l-.58-.51v7.08c0 1.18-.78 1.96-1.96 1.96H16.1v-5.2c0-.54-.36-.9-.9-.9h-2.4c-.54 0-.9.36-.9.9v5.2H9.76c-1.18 0-1.96-.78-1.96-1.96V13.6l-.58.51c-.49.42-1.22.36-1.64-.12-.42-.49-.36-1.22.12-1.64Z" />
-      </svg>`;
+    homeBtn.hidden = isHome;
+    homeBtn.innerHTML = Pips.icon("home");
   }
 
   function wait(ms) {
@@ -244,6 +232,11 @@
   }
 
   function activateView(view) {
+    if (view !== app.view) PipsFX.endVictory();
+    if (app.view === "play" && view !== "play") {
+      window.tutorialController?.suspend?.();
+      window.hideCheatTooltip?.(true);
+    }
     views.forEach((el, key) => {
       el.classList.toggle("active", key === view);
       el.setAttribute("aria-hidden", key === view ? "false" : "true");
@@ -281,7 +274,6 @@
     if (view === "setup") renderSetup(options);
     if (view === "play") await renderPlay(options);
     if (view === "daily") renderDaily(options);
-    if (view === "collection") renderCollection(options);
   }
 
   async function revealRoute(routeToken, waitForPaint) {
@@ -331,20 +323,70 @@
     }
   }
 
-  function renderHome() {
+  function nextDeckGoal() {
+    // Open the next colour before recommending harder levels of familiar decks.
+    for (let level = 1; level <= 4; level++) {
+      for (const deck of ["blue", "green", "yellow", "orange"]) {
+        if (isDeckLevelUnlocked(deck, level) && !hasVerifiedDeckLevelClear(deck, level)) {
+          const name = getSetupDeckMeta(deck).name;
+          return {deck, level, label:level === 1 ? `Take on the ${name} deck!` : `Beat ${name} level ${level}!`};
+        }
+      }
+    }
+    return {deck:"black", level:1, label:hasVerifiedDeckLevelClear("black", 1) ? "Clear Black again!" : "Take on the Black deck!"};
+  }
+
+  function todayGoal(date) {
+    if (!isDailyUnlocked()) return null;
+    const normal = getLocalDailyAttempt(date, "normal");
+    const variant = normal?.completed ? "hard" : "normal";
+    if (variant === "hard" && !isDailyHardUnlocked(date, getOrCreateDailyPlayerId())) return null;
+    const attempt = variant === "normal" ? normal : getLocalDailyAttempt(date, variant);
+    if (attempt?.completed || (attempt && !findDailyCheckpoint(attempt))) return null;
+    const label = variant === "normal" ? "the Daily" : "the Hard Daily";
+    return {date, variant, resume:!!attempt, label:`${attempt ? "Resume" : "Beat"} ${label}!`};
+  }
+
+  function refreshHomeGoal() {
+    const date = getTodayKey();
+    const daily = todayGoal(date);
+    const next = nextDeckGoal();
+    const freshDeck = next.level === 1 && next.deck !== "blue" && !loadProfileStats()[next.deck + "RunsStarted"];
+    const goal = daily && (daily.resume || !freshDeck) ? daily : next;
+    const button = document.querySelector(".home-intro");
+    button.dataset.date = date;
+    button.innerHTML = `<span>${escapeHtml(goal.label)}</span>${Pips.icon("right")}`;
+    button.onclick = () => {
+      if (goal.variant) {
+        navigate("daily", {date:getTodayKey(), variant:goal.variant});
+      } else {
+        navigate("setup", {deck:goal.deck, level:goal.level});
+      }
+    };
+
     const dailyBtn = document.getElementById("home-daily-btn");
     const dailyLocked = !isDailyUnlocked();
-    if (dailyBtn) {
+    if (dailyBtn.getAttribute("aria-disabled") !== String(dailyLocked)) {
       dailyBtn.disabled = dailyLocked;
       dailyBtn.setAttribute("aria-disabled", dailyLocked ? "true" : "false");
       dailyBtn.querySelector(".tile-title").textContent = APP_STRINGS.home.daily;
       if (dailyLocked) {
         const hint = document.createElement("small");
         hint.className = "daily-unlock-hint";
-        hint.textContent = "Start a run to unlock";
+        hint.textContent = "Play once to unlock";
         dailyBtn.querySelector(".tile-title").appendChild(hint);
       }
     }
+  }
+
+  function renderHome() {
+    const hero = document.querySelector(".home-hand");
+    hero.innerHTML = `
+      <div class="hero-front">${Pips.face("A", "♥", true)}</div>
+      <div class="hero-back">${PipsBack.render(getSelectedCardBackCosmetic())}</div>
+      ${Pips.icon("sparkle", "sun") + Pips.icon("sparkle", "glint") + Pips.icon("sparkle", "shine")}`;
+    refreshHomeGoal();
+    syncCollectionButton(makeAlbum());
   }
 
   function getSetupDeckMeta(deck) {
@@ -353,27 +395,27 @@
       blue: {
         name: "Blue",
         short: "B",
-        description: "Classic 52 with nudge rewards.",
+        description: "Nudge cards up or down.",
       },
       green: {
         name: "Green",
         short: "G",
-        description: "Energy run: nudges spend Energy.",
+        description: "Spend Energy to nudge.",
       },
       yellow: {
         name: "Yellow",
         short: "Y",
-        description: "Joker run: hazards hide in the deck.",
+        description: "Watch out for Jokers.",
       },
       orange: {
         name: "Orange",
         short: "O",
-        description: "Hybrid run: Energy and Jokers collide.",
+        description: "Spend Energy to nudge.",
       },
       black: {
         name: "Black",
         short: "K",
-        description: "Pure score run.",
+        description: "Just you and the cards.",
       },
     };
     return meta[normalized] || meta.blue;
@@ -381,10 +423,10 @@
 
   function getSetupDeckUnlockText(deck) {
     const normalized = normalizeDeckKey(deck);
-    if (normalized === "green") return "Unlock: clear Blue 1.";
-    if (normalized === "yellow") return "Unlock: clear Green 1.";
-    if (normalized === "orange") return "Unlock: clear Yellow 1.";
-    if (normalized === "black") return "Unlock: clear every level.";
+    if (normalized === "green") return "Clear Blue 1 to unlock this deck.";
+    if (normalized === "yellow") return "Clear Green 1 to unlock this deck.";
+    if (normalized === "orange") return "Clear Yellow 1 to unlock this deck.";
+    if (normalized === "black") return "Clear every level to unlock this deck.";
     return "";
   }
 
@@ -398,20 +440,20 @@
     const cheatChoices = (normalized === "blue" || normalized === "orange") && safeLevel >= 3 ? 2 : 3;
     if (normalized === "black") return "No Powers, Cheats, Nudges, Energy, or Jokers.";
     if (normalized === "blue") {
-      return `Cheat every ${cheatEvery} correct; ${cheatChoices} choices.`;
+      return `Pick 1 of ${cheatChoices} Cheats every ${cheatEvery} correct guesses.`;
     }
     if (normalized === "green") {
       return `Start with ${energy} Energy.`;
     }
     if (normalized === "yellow") return `${safeLevel} Joker${safeLevel === 1 ? "" : "s"} after the first four cards.`;
-    if (normalized === "orange") return `${energy} Energy; ${safeLevel} Joker${safeLevel === 1 ? "" : "s"}; cheat every ${cheatEvery} correct with ${cheatChoices} choices.`;
+    if (normalized === "orange") return `${energy} Energy, ${safeLevel} Joker${safeLevel === 1 ? "" : "s"}. Pick 1 of ${cheatChoices} Cheats every ${cheatEvery} correct guesses.`;
     return "";
   }
 
   function getSetupSelectionTitle(deck, level) {
     const meta = getSetupDeckMeta(deck);
     const safeLevel = normalizeDeckKey(deck) === "black" ? 1 : normalizeLevelNumber(level);
-    return `${meta.name} Deck: Level ${safeLevel}`;
+    return normalizeDeckKey(deck) === "black" ? "Black" : `${meta.name} ${safeLevel}`;
   }
 
   function getSetupSelectionSummary(deck, level) {
@@ -419,7 +461,7 @@
     const safeLevel = normalized === "black" ? 1 : normalizeLevelNumber(level);
     if (!isDeckUnlocked(normalized)) return getSetupDeckUnlockText(normalized);
     const meta = getSetupDeckMeta(normalized);
-    return `${meta.description} Level ${safeLevel}: ${getSetupLevelDescription(normalized, safeLevel)}`;
+    return `${meta.description} ${getSetupLevelDescription(normalized, safeLevel)}`;
   }
 
   function getSetupBestScore(deck, level) {
@@ -454,14 +496,13 @@
     if (app.view === "daily") renderDaily({ date: app.dailyDate || getTodayKey(), variant: app.dailyVariant });
   }
 
-  function renderSetup() {
+  function renderSetup(options = {}) {
     const host = document.getElementById("setup-body");
     if (!host) return;
-    const topDecks = ["blue", "green", "yellow"];
-    const bottomDecks = ["orange", "black"];
-    app.selectedDeck = normalizeDeckKey(app.selectedDeck || loadSelectedDeck());
+    const decks = ["blue", "green", "yellow", "orange", "black"];
+    app.selectedDeck = normalizeDeckKey(options.deck || app.selectedDeck || loadSelectedDeck());
     if (!isDeckUnlocked(app.selectedDeck)) app.selectedDeck = "blue";
-    app.selectedLevel = normalizeLevelNumber(app.selectedLevel || loadSelectedLevel());
+    app.selectedLevel = normalizeLevelNumber(options.level || app.selectedLevel || loadSelectedLevel());
     if (app.selectedDeck === "black") app.selectedLevel = 1;
     if (!isDeckLevelUnlocked(app.selectedDeck, app.selectedLevel)) app.selectedLevel = 1;
     const selectedDeckUnlocked = isDeckUnlocked(app.selectedDeck);
@@ -473,21 +514,28 @@
 
     host.innerHTML = `
       <div class="setup-layout">
-        <div class="setup-deck-picker" aria-label="Choose deck">
-          <div class="setup-deck-row setup-deck-row-top" id="setup-deck-row-top"></div>
-          <div class="setup-deck-row setup-deck-row-bottom" id="setup-deck-row-bottom"></div>
-        </div>
-        <div class="fixed-card setup-info">
-          <div class="setup-info-copy">
-            <p class="info-title">${selectedTitle}</p>
-            <p class="info-desc setup-selection-summary">${selectedSummary}</p>
-            <p class="setup-best-row"><span>Best</span><strong>${selectedBest}/52</strong></p>
-          </div>
+        <h1>Choose a deck</h1>
+        <div class="setup-deck-picker" aria-label="Choose deck"></div>
+        <div class="setup-level-picker" ${maxLevel === 1 ? "hidden" : ""}>
+          <h2>Level</h2>
           <div class="setup-level-cards" id="setup-level-grid" aria-label="Choose level"></div>
         </div>
-        <button class="primary-btn setup-play-btn" id="setup-start-btn" type="button" ${selectedDeckUnlocked ? "" : "disabled"}>${APP_STRINGS.home.play}</button>
+        <div class="setup-info" aria-live="polite">
+          <div><strong>${selectedTitle}</strong><span>Best  ${selectedBest} / 52</span></div>
+          <p class="setup-selection-summary">${selectedSummary}</p>
+        </div>
+        <button class="primary-btn setup-play-btn" id="setup-start-btn" type="button" ${selectedDeckUnlocked ? "" : "disabled"}>${Pips.icon("play")}Play</button>
       </div>
     `;
+
+    function showUnlockHint(text) {
+      const summary = host.querySelector(".setup-selection-summary");
+      summary.textContent = text;
+      PipsFX.burst(summary, "ping", "gold");
+      setTimeout(() => {
+        if (summary.textContent === text) summary.textContent = selectedSummary;
+      }, 2800);
+    }
 
     function renderDeckCard(deck, hostEl) {
       const meta = getSetupDeckMeta(deck);
@@ -497,13 +545,16 @@
       button.className = "setup-card setup-deck-card";
       button.dataset.deck = deck;
       button.dataset.deckColor = deck;
-      button.innerHTML = `<span class="setup-card-mark">${unlocked ? meta.short : "?"}</span>`;
-      button.disabled = !unlocked;
+      button.innerHTML = `<span class="setup-card-mark">
+        <svg aria-hidden="true" viewBox="0 0 160 224">${Pips.eyes(80, 112, 1.65, !unlocked)}</svg>
+        ${unlocked ? "" : Pips.icon("lock")}
+      </span>${meta.name}`;
+      button.setAttribute("aria-pressed", String(app.selectedDeck === deck));
       button.setAttribute("aria-label", `${meta.name} deck${unlocked ? "" : ` locked. ${getSetupDeckUnlockText(deck)}`}`);
       button.classList.toggle("active", app.selectedDeck === deck);
       button.classList.toggle("locked", !unlocked);
       button.addEventListener("click", () => {
-        if (!unlocked) return;
+        if (!unlocked) return showUnlockHint(getSetupDeckUnlockText(deck));
         handleSetupCardTap(`deck:${deck}`, () => {
           app.selectedDeck = deck;
           app.selectedLevel = deck === "black" ? 1 : Math.min(app.selectedLevel || 1, 4);
@@ -514,12 +565,8 @@
       hostEl.appendChild(button);
     }
 
-    const topRow = document.getElementById("setup-deck-row-top");
-    const bottomRow = document.getElementById("setup-deck-row-bottom");
-    topDecks.forEach((deck) => renderDeckCard(deck, topRow));
-    if (bottomRow) {
-      bottomDecks.forEach((deck) => renderDeckCard(deck, bottomRow));
-    }
+    const row = host.querySelector(".setup-deck-picker");
+    decks.forEach(deck => renderDeckCard(deck, row));
 
     const levelGrid = document.getElementById("setup-level-grid");
     for (let level = 1; level <= 4; level += 1) {
@@ -528,15 +575,15 @@
       button.type = "button";
       button.className = "setup-card setup-level-card";
       button.dataset.level = String(level);
-      button.innerHTML = `<span class="setup-card-mark">${unlocked ? level : "?"}</span>`;
-      button.disabled = !unlocked;
+      button.innerHTML = `${level}${unlocked ? "" : Pips.icon("lock")}`;
+      button.setAttribute("aria-pressed", String(selectedLevel === level));
       button.classList.toggle("active", app.selectedLevel === level);
       button.classList.toggle("locked", !unlocked);
       button.setAttribute("aria-label", unlocked
         ? `Level ${level}. ${getSetupLevelDescription(app.selectedDeck, level)}`
         : `Level ${level} locked`);
       button.addEventListener("click", () => {
-        if (!unlocked) return;
+        if (!unlocked) return showUnlockHint(`Clear ${getSetupSelectionTitle(app.selectedDeck, level - 1)} to unlock level ${level}.`);
         handleSetupCardTap(`level:${level}`, () => {
           app.selectedLevel = level;
           renderSetup();
@@ -638,6 +685,9 @@
 
     if (options.deck && typeof window.appPrepareStandardRun === "function") {
       window.appPrepareStandardRun(deck, level);
+      // The game fragment persists between visits. A new run from Setup
+      // must not reuse the seed left in its hidden preview input.
+      if (app.view === "setup") startRun(true);
     }
   }
 
@@ -729,7 +779,8 @@
     const gridStart = new Date(monthStart);
     gridStart.setUTCDate(monthStart.getUTCDate() - startOffset);
 
-    return Array.from({ length: 42 }, (_, index) => {
+    const days = new Date(Date.UTC(activeDate.getUTCFullYear(), activeDate.getUTCMonth() + 1, 0)).getUTCDate();
+    return Array.from({ length: Math.ceil((startOffset + days) / 7) * 7 }, (_, index) => {
       const cellDate = new Date(gridStart);
       cellDate.setUTCDate(gridStart.getUTCDate() + index);
       return dateToDailyKey(cellDate);
@@ -829,7 +880,7 @@
     if (!host) return;
     host.innerHTML = `
       <button class="segment-btn ${app.dailyVariant === "normal" ? "active" : ""}" data-daily-variant="normal" type="button">Normal</button>
-      <button class="segment-btn ${app.dailyVariant === "hard" ? "active" : ""}" data-daily-variant="hard" type="button" ${hardUnlocked ? "" : "disabled"}>Hard</button>
+      <button class="segment-btn ${app.dailyVariant === "hard" ? "active" : ""}" data-daily-variant="hard" type="button" ${hardUnlocked ? "" : "disabled"}>Hard${hardUnlocked ? "" : Pips.icon("lock")}</button>
     `;
     host.querySelectorAll("[data-daily-variant]").forEach((button) => {
       button.addEventListener("click", () => {
@@ -981,7 +1032,10 @@
         list.appendChild(button);
       });
     }
-    if (label) label.textContent = `${app.dailyPage + 1}/${pageCount}`;
+    if (label) {
+      label.textContent = `${app.dailyPage + 1} / ${pageCount}`;
+      label.closest(".pager-row").hidden = pageCount < 2;
+    }
     const prev = document.getElementById("daily-page-prev");
     const next = document.getElementById("daily-page-next");
     if (prev) {
@@ -1075,11 +1129,14 @@
     if (app.dailyVariant === "hard" && !hardUnlocked) app.dailyVariant = "normal";
     const attempt = getCompletedDailyAttempt(app.dailyDate, app.dailyVariant);
     const complete = !!attempt;
+    const unfinished = !complete && getLocalDailyAttempt(app.dailyDate, app.dailyVariant);
+    const missingHand = unfinished && !findDailyCheckpoint(unfinished);
     const showScores = app.dailyDate !== today || complete;
     const unlocked = isDailyUnlocked();
-    const canPlay = unlocked && !complete && app.dailyDate === today && (app.dailyVariant === "normal" || hardUnlocked);
+    const canPlay = unlocked && !complete && !missingHand && app.dailyDate === today && (app.dailyVariant === "normal" || hardUnlocked);
     const playDisabledReason = !unlocked ? "Start a standard run to unlock Daily."
       : app.dailyDate !== today ? "Archived Daily. Select today to play."
+        : missingHand ? "This Daily was started but its saved hand is unavailable."
         : complete ? "You've already played this Daily. Come back tomorrow for a new deck."
           : app.dailyVariant === "hard" && !hardUnlocked ? "Finish Normal first to unlock Hard." : "";
     const streak = countDailyStreak(app.dailyVariant, app.dailyDate);
@@ -1095,12 +1152,12 @@
     host.innerHTML = `
       <div class="fixed-card daily-calendar-card">
         <div class="daily-calendar-top">
-          <button class="pager-btn daily-month-btn" id="daily-month-prev" type="button" aria-label="Previous month" ${isNavigableDailyDate(previousMonth) ? "" : "disabled"}>‹</button>
+          <button class="pager-btn daily-month-btn" id="daily-month-prev" type="button" aria-label="Previous month" ${isNavigableDailyDate(previousMonth) ? "" : "disabled"}>${Pips.icon("left")}</button>
           <div class="daily-month-copy">
             <strong>${getDailyMonthLabel(app.dailyDate)}</strong>
             <span><b>${streak}</b> streak</span>
           </div>
-          <button class="pager-btn daily-month-btn" id="daily-month-next" type="button" aria-label="Next month" ${isNavigableDailyDate(nextMonth) ? "" : "disabled"}>›</button>
+          <button class="pager-btn daily-month-btn" id="daily-month-next" type="button" aria-label="Next month" ${isNavigableDailyDate(nextMonth) ? "" : "disabled"}>${Pips.icon("right")}</button>
         </div>
         <div class="daily-calendar-board">
           <div class="daily-weekdays" aria-hidden="true">${DAILY_WEEKDAY_LABELS.map((day) => `<span>${day}</span>`).join("")}</div>
@@ -1108,11 +1165,11 @@
         </div>
       </div>
       <div class="daily-play-controls">
-      <button class="primary-btn daily-play-btn" id="daily-play-btn" type="button" aria-describedby="daily-play-status" ${canPlay ? "" : "disabled"} ${justCompletedToday ? "hidden" : ""}>PLAY</button>
+      <button class="primary-btn daily-play-btn" id="daily-play-btn" type="button" aria-describedby="daily-play-status" ${canPlay ? "" : "disabled"} ${justCompletedToday ? "hidden" : ""}>${Pips.icon("play")}${unfinished ? "Resume" : "Play Daily"}</button>
       <p id="daily-play-status" class="daily-play-status" ${playDisabledReason && !justCompletedToday ? "" : "hidden"}>${escapeHtml(playDisabledReason)}</p>
       ${justCompletedToday ? `
         <div class="daily-complete-note">
-          <p>You've already played ${escapeHtml(variantLabel)} today's Daily. Come back tomorrow for a new deck.</p>
+          <p><strong>${getDailyCardsCleared(attempt)} / 52</strong> · ${escapeHtml(variantLabel)} complete</p>
           <button class="secondary-btn daily-share-btn" id="daily-share-btn" type="button">Share Result</button>
           <p id="daily-share-status" class="daily-share-status" aria-live="polite"></p>
         </div>
@@ -1124,7 +1181,7 @@
           <button id="daily-board-retry" type="button" hidden>Retry</button>
         </div>
         <div class="board-list" id="daily-board-list"><div class="app-loading">Loading...</div></div>
-        <div class="pager-row"><button class="pager-btn" id="daily-page-prev" type="button">‹</button><span id="daily-page-label"></span><button class="pager-btn" id="daily-page-next" type="button">›</button></div>
+        <div class="pager-row"><button class="pager-btn" aria-label="Previous scores" id="daily-page-prev" type="button">${Pips.icon("left")}</button><span id="daily-page-label"></span><button class="pager-btn" aria-label="More scores" id="daily-page-next" type="button">${Pips.icon("right")}</button></div>
       </div>
       <div id="daily-entry-popover" class="daily-entry-popover hidden" aria-hidden="true"></div>
     `;
@@ -1182,9 +1239,9 @@
       response = buildDailyLeaderboardResult(attempt ? [attempt] : [], false, "offline_network");
     }
     if (!statusEl?.isConnected || app.dailyDate !== requestedDate || app.dailyVariant !== requestedVariant) return;
-    statusEl.textContent = getDailyLeaderboardStatusMessage(response);
     const online = Array.isArray(response) ? response._remoteAvailable !== false : !!response?.remoteAvailable;
     if (retryBtn) retryBtn.hidden = online;
+    statusEl.textContent = online ? "Leaderboard" : "Offline · Saved scores";
     const entries = rankEntries(Array.isArray(response) ? response : response?.entries || []);
     renderDailyBoardRows(entries, showScores);
   }
@@ -1197,29 +1254,18 @@
   }
 
   function getCollectionEntries(type) {
+    if (type === "crown") return CROWN_REWARDS;
     if (type === "power") return Array.isArray(POWERS) ? POWERS.filter((entry) => entry?.id) : [];
     if (type === "joker") return Array.isArray(YELLOW_JOKERS) ? YELLOW_JOKERS.filter((entry) => entry?.id) : [];
     return Array.isArray(CHEATS) ? CHEATS.filter((entry) => entry?.id && entry.included !== false) : [];
   }
 
   function getCollectionTypeLabel(type) {
+    if (type === "crown") return "Crown";
+    if (type === "back") return "Card Back";
     if (type === "power") return "Power";
     if (type === "joker") return "Joker";
     return "Cheat";
-  }
-
-  function getCollectionItemState(type, entry) {
-    if (!entry) return "locked";
-    const stat = getItemUsageStat(type, entry.id);
-    const used = type === "power"
-      ? (stat.picked || 0) + (stat.used || 0) + (stat.success || 0)
-      : (stat.used || 0) + (stat.success || 0);
-    return used > 0 ? "unlocked" : "locked";
-  }
-
-  function getCollectionTileLabel(entry, state) {
-    if (!entry || state === "locked") return "?";
-    return entry.icon || entry.name?.slice(0, 2) || "?";
   }
 
   function getCollectionRarityKey(entry) {
@@ -1234,105 +1280,212 @@
     return rarity.replace(/^\w/, (letter) => letter.toUpperCase());
   }
 
-  function getCollectionProgress(type) {
-    const entries = getCollectionEntries(type);
-    const unlocked = entries.reduce((count, entry) => count + (getCollectionItemState(type, entry) === "unlocked" ? 1 : 0), 0);
-    return { unlocked, total: entries.length };
+  const albumLabels = {back: "Backs", cheat: "Cheats", power: "Powers", joker: "Jokers", crown: "Crowns"};
+
+  // Take one snapshot per visit. Picking an item is enough to put it in
+  // the album, even if the run ends before the player can use it.
+  function makeAlbum() {
+    const stats = loadItemUsageStats();
+    const owned = getAlbumOwnership(stats);
+    const viewed = loadDiscoveredSet(COLLECTION_VIEWED_KEY);
+    return Object.fromEntries(Object.keys(albumLabels).map(type => {
+      const entries = type === "back" ? getIncludedCardBackCosmetics() : getCollectionEntries(type);
+      const ids = owned[type];
+      const slots = entries.map((entry, index) => {
+        const stat = normalizeItemStatEntry(stats[type]?.[entry.id]);
+        const known = ids.has(entry.id);
+        const fresh = known && !viewed.has(`${type}:${entry.id}`);
+        return {entry, known, fresh, stat, number: String(index + 1).padStart(2, "0")};
+      });
+      if (type !== "crown") {
+        slots.sort((a,b) => Number(b.fresh) - Number(a.fresh) || (type === "back" ? 0 : Number(b.known) - Number(a.known)));
+      }
+      return [type, {slots, count: slots.filter(slot => slot.known).length}];
+    }));
   }
 
-  function getCollectionTabLabel(type) {
-    const key = type === "cheat" ? "cheats" : type === "power" ? "powers" : "jokers";
-    const progress = getCollectionProgress(type);
-    return `${APP_STRINGS.collection[key].toUpperCase()} (${progress.unlocked} / ${progress.total})`;
-  }
-
-  function getCollectionColumnCount(host) {
-    const width = Math.max(0, host?.clientWidth || window.innerWidth || 0);
-    if (width <= 390) return 4;
-    if (width <= 700) return 5;
-    return 10;
-  }
-
-  function getCollectionPageSize(host) {
-    const columns = getCollectionColumnCount(host);
-    const width = Math.max(0, host?.clientWidth || window.innerWidth || 0);
-    const height = Math.max(0, host?.clientHeight || 0);
-    if (!width || !height) return COLLECTION_FALLBACK_PAGE_SIZE;
-    const gap = 6;
-    const rowGap = 10;
-    const bottomInset = Math.max(0, Number.parseFloat(getComputedStyle(host).paddingBottom) || 0);
-    const fixedRows = 42 + 108 + 36 + rowGap * 3 + bottomInset;
-    const gridHeight = Math.max(0, height - fixedRows);
-    const tileSize = Math.max(1, (width - gap * (columns - 1)) / columns);
-    const rows = Math.max(1, Math.floor((gridHeight + gap) / (tileSize + gap)));
-    return Math.max(columns, columns * rows);
+  function syncCollectionButton(album) {
+    const button = document.getElementById("home-collection-btn");
+    const firstNew = Object.keys(album).find(type => album[type].slots.some(slot => slot.fresh));
+    button.dataset.firstNew = firstNew || "";
+    Pips.setNewFlash(button, !!firstNew);
+    for (const tab of document.querySelectorAll(".collection-tabs [data-type]")) {
+      Pips.setNewFlash(tab, album[tab.dataset.type].slots.some(slot => slot.fresh));
+    }
   }
 
   function renderCollection(options = {}) {
-    app.collectionType = ["cheat", "power", "joker"].includes(options.type) ? options.type : app.collectionType;
-    const host = document.getElementById("collection-body");
+    if (Object.hasOwn(albumLabels, options.type)) app.collectionType = options.type;
+    drawAlbum(document.getElementById("collection-body"), app.collectionType);
+  }
+
+  function drawAlbum(host, type, shop = false, keepSelection = false) {
     if (!host) return;
-    const entries = getCollectionEntries(app.collectionType);
-    const selected = entries.find((entry) => entry.id === app.selectedCollectionId) || entries[0];
-    app.selectedCollectionId = selected?.id || "";
-    const stat = selected ? getItemUsageStat(app.collectionType, selected.id) : {};
-    const selectedState = getCollectionItemState(app.collectionType, selected);
-    const selectedKnown = selectedState === "unlocked";
-    const pageSize = getCollectionPageSize(host);
-    const pageCount = Math.max(1, Math.ceil(entries.length / pageSize));
-    app.collectionPage = Math.max(0, Math.min(app.collectionPage, pageCount - 1));
-    const pageItems = entries.slice(app.collectionPage * pageSize, app.collectionPage * pageSize + pageSize);
-    const typeLabel = getCollectionTypeLabel(app.collectionType);
-    const selectedRarityKey = getCollectionRarityKey(selected);
-    const selectedTitle = selectedKnown ? selected.name : `Unknown ${typeLabel}`;
-    const selectedMeta = selectedState === "unlocked"
-      ? getCollectionRarityLabel(selected)
-      : `${typeLabel} · locked`;
-    const selectedDesc = selectedState === "unlocked"
-      ? getEntryDescription(selected, app.collectionType)
-      : "Use this during play to reveal it.";
+    const album = makeAlbum();
+    const {slots, count} = album[type];
+    const backs = type === "back";
+    const crowns = type === "crown";
+    const equipped = loadSelectedCardBackCosmetic();
+    const selectedId = shop ? equipped : app.selectedCollectionId;
+    const selected = slots.find(slot => slot.entry.id === selectedId)
+      || slots.find(slot => slot.entry.id === equipped) || slots[0];
+    const rarityLabel = entry => type === "joker" ? "Joker" : getCollectionRarityLabel(entry);
+    const label = ({entry, known, number}) => known || backs || crowns ? entry.name : `Unknown ${getCollectionTypeLabel(type)} ${number}`;
+    const art = ({entry, known}, preview = false) => backs ? PipsBack.render(entry)
+      : crowns ? Pips.crown(entry.id)
+      : PipsItem.draw(preview && !known ? "?" : entry.id);
 
-    host.innerHTML = `
-      <div class="segment-row collection-tabs">
-        ${["cheat", "power", "joker"].map((type) => `<button class="segment-btn ${app.collectionType === type ? "active" : ""}" data-type="${type}" type="button">${escapeHtml(getCollectionTabLabel(type))}</button>`).join("")}
-      </div>
-      <div class="fixed-card info-box collection-info">
-        <div class="info-symbol" data-artwork="${selectedKnown ? `${{ cheat: 'cheats', power: 'powers', joker: 'joker-symbols' }[app.collectionType]}/${selected.id}` : 'ui/unknown'}">${escapeHtml(getCollectionTileLabel(selected, selectedState))}</div>
+    // Keep the tabs mounted so switching pages doesn't replay their NEW stamps.
+    if (shop) {
+      host.innerHTML = `<div class="shop-meta"><span>${count} / ${slots.length} owned</span><span>${Pips.icon("star")}${loadExperience()} XP</span></div>`;
+    } else {
+      if (!host.querySelector(".collection-tabs")) {
+        host.innerHTML = `<h1>Collection</h1>
+          <div class="segment-row collection-tabs">
+            ${Object.entries(albumLabels).map(([key, name]) => `
+              <button class="segment-btn" data-type="${key}" type="button">${name}<small></small></button>`).join("")}
+          </div>`;
+        host.querySelectorAll(".segment-btn").forEach(button => button.addEventListener("click", () => {
+          if (app.collectionType === button.dataset.type) return;
+          app.selectedCollectionId = "";
+          navigate("collection", {type:button.dataset.type}, {replace:true});
+        }));
+      }
+      for (const tab of host.querySelectorAll(".segment-btn")) {
+        const page = album[tab.dataset.type];
+        const active = tab.dataset.type === type;
+        tab.classList.toggle("active", active);
+        tab.setAttribute("aria-pressed", String(active));
+        tab.querySelector("small").textContent = `${page.count} / ${page.slots.length}`;
+      }
+      host.querySelector(".collection-info")?.remove();
+      host.querySelector(".item-grid")?.remove();
+    }
+    syncCollectionButton(album);
+    const tileLabel = slot => {
+      const {entry, known} = slot;
+      const status = backs ? (entry.id === equipped ? ", equipped" : known ? ", owned" :
+          entry.goal ? ", " + entry.goal.label : ", " + entry.cost + " XP")
+        : crowns && !known ? ", locked" : "";
+      return label(slot) + status + (slot.fresh ? ", new" : "");
+    };
+    host.insertAdjacentHTML("beforeend", `
+      <div class="collection-info" aria-live="polite"></div>
+      <div class="item-grid ${backs ? "back-grid" : crowns ? "crown-grid" : ""}">${slots.map(slot => {
+        const {entry, known} = slot;
+        const mark = backs ? entry.id === equipped ? "check" : known ? "" : entry.goal ? "lock" : "star"
+          : crowns && !known ? "lock" : "";
+        return `<button class="item-tile ${known ? "owned" : "locked"}" data-id="${escapeHtml(entry.id)}" type="button"
+            aria-pressed="false" aria-label="${escapeHtml(tileLabel(slot))}">${art(slot)}
+            ${crowns ? `<span>${escapeHtml(entry.name.replace(/ Crown$/, ""))}</span>` : ""}
+            ${mark ? Pips.icon(mark, "badge-" + mark) : ""}${slot.fresh ? Pips.newFlash : ""}</button>`;
+      }).join("")}</div>`);
+
+    const info = host.querySelector(".collection-info");
+    const grid = host.querySelector(".item-grid");
+    const tiles = [...grid.querySelectorAll(".item-tile")];
+    function preview(slot, tapped = false) {
+      const {entry, known, stat, number} = slot;
+      const blackCrown = crowns && known && entry.id === "black";
+      info.classList.toggle("black-crown", blackCrown);
+      const opened = tapped && slot.fresh;
+      if (opened) {
+        markCollectionViewed(type, entry.id);
+        slot.fresh = false;
+        const tile = tiles[slots.indexOf(slot)];
+        Pips.setNewFlash(tile, false);
+        tile.setAttribute("aria-label", tileLabel(slot));
+        syncCollectionButton(album);
+      }
+      if (!shop) app.selectedCollectionId = entry.id;
+      tiles.forEach(tile => tile.setAttribute("aria-pressed", String(tile.dataset.id === entry.id)));
+      let title = known || backs || crowns ? entry.name : "Unknown " + getCollectionTypeLabel(type);
+      let meta = "#" + number;
+      let description = "";
+      let footer = "";
+      if (backs) {
+        const active = equipped === entry.id;
+        meta += active ? " · Equipped" : known ? " · Owned" : entry.goal ? " · Milestone" : " · Card back";
+        if (!known && entry.goal) {
+          const {label, key, target} = entry.goal;
+          const progress = Math.min(target, getCardBackProgress()[key] || 0);
+          description = label;
+          footer = `<div class="back-progress"><progress value="${progress}" max="${target}"></progress> ${progress} / ${target}</div>`;
+        } else {
+          description = entry.description;
+          const price = Number(entry.cost);
+          const needed = price - loadExperience();
+          const enough = needed <= 0;
+          footer = active ? "" : `<button type="button" class="album-equip primary-btn" ${!known && !enough ? "disabled" : ""}>
+            ${known ? "Equip" : enough ? `Buy for ${price} XP` : `${needed} XP to go`}
+          </button>`;
+        }
+      } else if (crowns) {
+        meta += known ? " · Earned" : " · Locked";
+        description = known ? entry.goal.replace("Clear ", "You cleared ") : entry.goal;
+        if (known) {
+          const clears = getCrownClearCount(entry.id);
+          footer = `<p class="info-stats">${clears} ${clears === 1 ? "clear" : "clears"}</p>`;
+          if (blackCrown) {
+            meta = `#${number} · ${clears} ${clears === 1 ? "clear" : "clears"}`;
+            description = "All 52 cards. Just you.";
+            footer = `<button type="button" class="album-replay primary-btn">${Pips.icon("play")} Replay</button>`;
+          }
+        }
+      } else if (known) {
+        meta += " · " + rarityLabel(entry);
+        description = getEntryDescription(entry, type);
+        footer = `<p class="info-stats">${type === "joker" ? `Revealed ${stat.used}` :
+          `Offered ${stat.offered} · Picked ${stat.picked} · Used ${stat.used}`}</p>`;
+      } else {
+        description = type === "joker" ? "Draw this Joker in a Yellow or Orange deck." :
+          `Pick this ${getCollectionTypeLabel(type)} during a run to add it here.`;
+      }
+      info.innerHTML = `<div class="album-art ${backs ? "is-back" : ""}">${art(slot, true)}</div>
         <div class="info-copy">
-          <p class="info-title">${escapeHtml(selectedTitle)}</p>
-          <p class="info-meta ${selectedState === "unlocked" ? `rarity-${selectedRarityKey}` : ""}">${escapeHtml(selectedMeta)}</p>
-          <p class="info-desc">${escapeHtml(selectedDesc)}</p>
-          <p class="info-stats">Offered ${stat.offered || 0} · Picked ${stat.picked || 0} · Used ${stat.used || 0}</p>
-        </div>
-      </div>
-      <div class="item-grid">${pageItems.map((entry) => {
-        const state = getCollectionItemState(app.collectionType, entry);
-        const label = getCollectionTileLabel(entry, state);
-        const rarityClass = state === "unlocked" ? `rarity-${getCollectionRarityKey(entry)}` : "";
-        const ariaLabel = state === "locked" ? `Unknown ${typeLabel}` : `${entry.name} ${state}`;
-        return `<button class="item-tile item-state-${state} ${rarityClass} ${entry.id === app.selectedCollectionId ? "active" : ""}" data-id="${escapeHtml(entry.id)}" type="button" aria-label="${escapeHtml(ariaLabel)}"><span class="artwork-symbol" data-artwork="${state === 'unlocked' ? `${{ cheat: 'cheats', power: 'powers', joker: 'joker-symbols' }[app.collectionType]}/${entry.id}` : 'ui/unknown'}">${escapeHtml(label)}</span></button>`;
-      }).join("")}</div>
-      <div class="pager-row"><button class="pager-btn" id="collection-prev-page" type="button" ${app.collectionPage <= 0 ? "disabled" : ""}>‹</button><span>${app.collectionPage + 1}/${pageCount}</span><button class="pager-btn" id="collection-next-page" type="button" ${app.collectionPage >= pageCount - 1 ? "disabled" : ""}>›</button></div>
-    `;
-
-    host.querySelectorAll("[data-type]").forEach((button) => button.addEventListener("click", () => {
-      app.collectionType = button.dataset.type;
-      app.collectionPage = 0;
-      app.selectedCollectionId = "";
-      navigate("collection", { type: app.collectionType }, { replace: true });
-    }));
-    host.querySelectorAll("[data-id]").forEach((button) => button.addEventListener("click", () => {
-      app.selectedCollectionId = button.dataset.id;
-      renderCollection({ type: app.collectionType });
-    }));
-    document.getElementById("collection-prev-page")?.addEventListener("click", () => {
-      app.collectionPage = Math.max(0, app.collectionPage - 1);
-      renderCollection({ type: app.collectionType });
-    });
-    document.getElementById("collection-next-page")?.addEventListener("click", () => {
-      app.collectionPage = Math.min(pageCount - 1, app.collectionPage + 1);
-      renderCollection({ type: app.collectionType });
-    });
+          <p class="info-meta ${known && !backs ? "rarity-" + getCollectionRarityKey(entry) : ""}">${escapeHtml(meta)}</p>
+          <h2>${escapeHtml(title)}</h2>
+          <p class="info-desc">${escapeHtml(description)}</p>${footer}
+        </div>`;
+      info.querySelector(".album-replay")?.addEventListener("click", PipsFX.showBlackCrown);
+      if (tapped) {
+        PipsFX.burst(info.firstElementChild, opened ? "find" : known ? "hit" : "ping",
+          blackCrown ? "eclipse" : opened || crowns || entry.rarity === "legendary" ? "gold" : "blue");
+      }
+      info.querySelector(".album-equip")?.addEventListener("click", () => {
+        if (!equipCardBack(entry.id)) return;
+        refreshTopBar();
+        renderHome();
+        if (app.view === "play" && typeof renderFaceDownDeck === "function") renderFaceDownDeck();
+        if (shop && app.view === "collection") renderCollection();
+        const scroll = grid.scrollTop;
+        drawAlbum(host, type, shop, true);
+        host.querySelector(".item-grid").scrollTop = scroll;
+        PipsFX.burst(host.querySelector(".album-art"), known ? "streak" : "find");
+      });
+    }
+    tiles.forEach((tile, i) => tile.addEventListener("click", () => preview(slots[i], true)));
+    const pending = slots.filter(slot => slot.fresh);
+    const showGift = !shop && !keepSelection && pending.length > 0;
+    const focus = showGift ? pending[0] : selected;
+    if (!focus) return;
+    const active = tiles[slots.indexOf(focus)];
+    if (showGift) {
+      const noun = getCollectionTypeLabel(type) + (pending.length > 1 ? "s" : "");
+      info.innerHTML = `<div class="album-art">${Pips.gift()}</div>
+        <div class="info-copy">
+          <h2>${pending.length} new ${noun}!</h2>
+          <button class="album-open primary-btn" type="button">Take a look ${Pips.icon("right")}</button>
+        </div>`;
+      info.querySelector(".album-open").onclick = () => {
+        active.focus({preventScroll:true});
+        active.scrollIntoView({block:"nearest"});
+        preview(focus, true);
+      };
+    } else {
+      preview(selected);
+    }
+    requestAnimationFrame(() => { if (active.isConnected) active.scrollIntoView({block:"nearest"}); });
   }
 
   function getRenderHost(id) {
@@ -1341,6 +1494,10 @@
 
   function openShellMenu() {
     if (!shellMenu) return;
+    const exit = document.getElementById("menu-exit-btn");
+    if (exit && app.view === "play") {
+      exit.textContent = state.runMode === "daily" && !state.gameOver ? "Pause Daily" : "End Run";
+    }
     shellMenu.classList.remove("hidden");
     shellMenu.setAttribute("aria-hidden", "false");
     shellMenuBackdrop?.classList.add("is-visible");
@@ -1363,6 +1520,7 @@
   }
 
   function overlayTitle(type) {
+    if (type === "shop") return "Card backs";
     if (type === "scores") return "High Scores";
     if (type === "help") return "How To Play";
     if (type === "confirm-exit") return "End Run?";
@@ -1436,12 +1594,14 @@
   function renderOverlay(type, options = {}) {
     if (!modalBody) return;
     if (type === "confirm-exit") {
+      const daily = typeof state !== "undefined" && state.runMode === "daily" && !state.gameOver;
+      if (daily) document.getElementById("shell-modal-title").innerText = "Pause Daily?";
       modalBody.innerHTML = `
         <div class="confirm-exit-panel">
-          <p class="confirm-exit-copy">Leave this run and return home?</p>
+          <p class="confirm-exit-copy">${daily ? "Return home and resume this hand later today?" : "Leave this run and return home?"}</p>
           <div class="confirm-exit-actions">
             <button class="secondary-btn" id="confirm-exit-cancel" type="button">Stay</button>
-            <button class="primary-btn" id="confirm-exit-confirm" type="button">End Run</button>
+            <button class="primary-btn" id="confirm-exit-confirm" type="button">${daily ? "Save &amp; leave" : "End Run"}</button>
           </div>
         </div>`;
       document.getElementById("confirm-exit-cancel")?.addEventListener("click", () => closeOverlay());
@@ -1475,60 +1635,7 @@
   }
 
   function renderShop() {
-    const host = getRenderHost("shop-body");
-    if (!host) return;
-    const cosmetics = getIncludedCardBackCosmetics();
-    app.shopIndex = Math.max(0, Math.min(app.shopIndex, cosmetics.length - 1));
-    const cosmetic = cosmetics[app.shopIndex] || cosmetics[0];
-    const balance = loadExperience();
-    const owned = isCardBackCosmeticOwned(cosmetic.id);
-    const selected = loadSelectedCardBackCosmetic() === cosmetic.id;
-    const affordable = owned || balance >= cosmetic.cost;
-    const previewClasses = [
-      "shop-card-art",
-      cosmetic.previewClass || "",
-      cosmetic.image ? "has-image" : "",
-      owned ? "owned" : "locked",
-      selected ? "selected" : "",
-      affordable ? "" : "unaffordable",
-    ].filter(Boolean).join(" ");
-    host.innerHTML = `
-      <div class="fixed-card info-box">
-        <div class="info-symbol">XP</div>
-        <div class="info-copy">
-          <p class="info-title">${balance}</p>
-          <p class="info-desc">${cosmetic.name}</p>
-          <p class="info-stats">${owned ? selected ? "Selected" : "Owned" : `${cosmetic.cost} XP`}</p>
-        </div>
-      </div>
-      <div class="fixed-card shop-preview">
-        <button class="pager-btn" id="shop-prev" type="button">‹</button>
-        <div class="${previewClasses}" id="shop-card-art" aria-label="${escapeHtml(cosmetic.name)} preview"></div>
-        <button class="pager-btn" id="shop-next" type="button">›</button>
-      </div>
-      <button class="primary-btn" id="shop-buy-btn" type="button" ${selected || !affordable ? "disabled" : ""}>${selected ? "Selected" : owned ? "Select" : "Buy"}</button>
-    `;
-    const art = document.getElementById("shop-card-art");
-    if (art && cosmetic.image) {
-      art.style.setProperty("--card-back-cosmetic-image", `url("${cosmetic.image}")`);
-    } else if (art) {
-      art.style.removeProperty("--card-back-cosmetic-image");
-    }
-    document.getElementById("shop-prev")?.addEventListener("click", () => {
-      app.shopIndex = (app.shopIndex - 1 + cosmetics.length) % cosmetics.length;
-      renderShop();
-    });
-    document.getElementById("shop-next")?.addEventListener("click", () => {
-      app.shopIndex = (app.shopIndex + 1) % cosmetics.length;
-      renderShop();
-    });
-    document.getElementById("shop-buy-btn")?.addEventListener("click", () => {
-      if (!owned) saveExperience(balance - cosmetic.cost);
-      unlockCardBackCosmetic(cosmetic.id);
-      saveSelectedCardBackCosmetic(cosmetic.id);
-      refreshTopBar();
-      renderShop();
-    });
+    drawAlbum(getRenderHost("shop-body"), "back", true);
   }
 
   function renderBoardPage(entries, listId, labelId, prevId, nextId, page, setPage, mapRow, pageSize = PAGE_SIZE) {
@@ -1746,7 +1853,7 @@
       </div>
       <div class="fixed-card scores-panel">
         <div class="board-list" id="scores-board-list"><div class="app-loading">Loading...</div></div>
-        <div class="pager-row"><button class="pager-btn" id="scores-page-prev" type="button">‹</button><span id="scores-page-label"></span><button class="pager-btn" id="scores-page-next" type="button">›</button></div>
+        <div class="pager-row"><button class="pager-btn" aria-label="Previous scores" id="scores-page-prev" type="button">${Pips.icon("left")}</button><span id="scores-page-label"></span><button class="pager-btn" aria-label="More scores" id="scores-page-next" type="button">${Pips.icon("right")}</button></div>
       </div>
     `;
     host.querySelectorAll("[data-score-tab]").forEach((button) => button.addEventListener("click", () => {
@@ -2033,8 +2140,8 @@
         <div class="shell-settings-actions">
           <button id="shell-settings-download-log" class="settings-action-btn" type="button" ${hasLog ? "" : "disabled"}>Download Run Log</button>
           <button id="shell-settings-share-log" class="settings-action-btn" type="button" ${hasLog && typeof navigator.share === "function" ? "" : "disabled"}>Share Run Log</button>
-          <a class="settings-action-btn" href="repair.html">Refresh Game Files (Keep Progress)</a>
         </div>
+        ${window.Capacitor?.isNativePlatform?.() ? "" : '<a class="settings-repair" href="repair.html">Refresh game files</a>'}
         <p id="shell-settings-status" class="shell-settings-status"></p>
       </div>
     `;
@@ -2055,6 +2162,7 @@
     });
     document.getElementById("shell-settings-reduced-effects")?.addEventListener("change", (event) => {
       saveEffectsPreference(event.target.checked ? "reduced" : "full");
+      syncPipsEffects();
       if (typeof applyEffectsPreference === "function") applyEffectsPreference();
       renderGameIfLoaded();
       setSettingsStatus(event.target.checked ? "Reduced effects enabled." : "Full effects enabled.");
@@ -2106,7 +2214,7 @@
       const id = getCardId(suit, rank.r);
       const red = suit === "♥" || suit === "♦";
       const isMarked = marked.has(id);
-      return `<button class="deck-state-card ${red ? "red" : ""} ${isMarked ? "marked" : ""}" type="button" data-card-id="${id}" data-card-label="${rank.r}${suit}" data-marked="${isMarked ? "true" : "false"}" aria-label="${rank.r}${suit}${isMarked ? " marked. Hold to reset this card." : " unmarked."}">${rank.r}${suit}</button>`;
+      return `<button class="deck-state-card ${red ? "red" : ""} ${isMarked ? "marked" : ""}" type="button" data-card-id="${id}" data-card-label="${rank.r}${suit}" data-marked="${isMarked ? "true" : "false"}" aria-label="${rank.r}${suit}${isMarked ? " marked. Hold to reset this card." : " unmarked."}">${rank.r}${Pips.suitIcon(suit)}</button>`;
     }).join("")).join("")}</div><button class="shell-settings-reset" id="deck-reset-shell" type="button"><span id="deck-reset-shell-label">Hold To Reset</span><span id="deck-reset-shell-fill" class="shell-settings-reset-fill"></span></button><p id="deck-reset-shell-status" class="shell-settings-status">${markCount ? "Hold a marked card to reset it." : "No card marks currently active."}</p>`;
     host.querySelectorAll(".deck-state-card.marked").forEach((cell) => {
       cell.addEventListener("pointerdown", (event) => beginDeckCardResetHold(cell, event));
@@ -2130,15 +2238,16 @@
     if (!host) return;
     host.innerHTML = `
       <div class="rules-strip">
-        <div class="rule-chip"><strong>↕</strong><span>Higher / lower. Ties pass.</span></div>
-        <div class="rule-chip"><strong>±</strong><span>Nudges shift the card before guessing.</span></div>
-        <div class="rule-chip"><strong>★</strong><span>Cheats and powers alter a run.</span></div>
+        <div class="rule-chip"><strong>A</strong><span>Aces are low. Kings are high.</span></div>
+        <div class="rule-chip"><strong>=</strong><span>Ties are safe either way.</span></div>
+        <div class="rule-chip"><strong>±</strong><span>Use a Nudge to change the face-up card before you guess.</span></div>
       </div>
       <div class="fixed-card help-copy-grid">
-        <section><h3>Goal</h3><p>Clear as many cards as you can from the deck.</p></section>
-        <section><h3>Guess</h3><p>Use higher or lower against the visible card. A wrong guess ends the run.</p></section>
-        <section><h3>Tools</h3><p>Streaks can offer cheats. Some decks add powers or jokers.</p></section>
-        <section><h3>Daily</h3><p>One shared challenge each day. Finish Normal to unlock Hard.</p></section>
+        <section><h3>Clear the deck</h3><p>Guess whether the next card is higher or lower. A wrong guess ends the run unless something saves you. The grid shows the cards you’ve found.</p></section>
+        <section><h3>Fill the stars</h3><p>Start with a Power. Correct guesses fill the stars and earn you a choice of Cheats. Tap one to preview it, then Collect. Hold a Cheat in your hand to see what it does.</p></section>
+        <section><h3>Build your collection</h3><p>Look for gold NEW stickers on your finds. Open each one in Collection to see its details. Earn one crown per deck and one for the Daily. Clear Black to earn the rarest crown. Unlock card backs at milestones or buy them with XP.</p></section>
+        <section><h3>Daily</h3><p>Everyone plays the same deck. Try Normal first to unlock Hard for that day.</p></section>
+        <section class="keyboard-help"><h3>Keyboard</h3><p>Press ↑ for Higher or ↓ for Lower.</p></section>
       </div>`;
   }
 
@@ -2165,9 +2274,9 @@
     discardOverlayHistoryEntry();
     closeOverlay(false, { useHistory: false });
     window.skipAutoSnapshot = true;
-    if (typeof clearGameStateSnapshot === "function") clearGameStateSnapshot();
-    // Ending a run discards the live game document as well as its snapshot.
-    // Game overlays, timers and mobile rendering state must not carry onto Home.
+    if (typeof state !== "undefined" && state.runMode === "daily") saveActiveDaily();
+    else if (typeof clearGameStateSnapshot === "function") clearGameStateSnapshot();
+    // A new document retires the old game timers and overlays.
     window.location.replace(buildUrl("home"));
   }
 
@@ -2196,7 +2305,13 @@
 
   document.getElementById("home-play-btn")?.addEventListener("click", () => navigate("setup"));
   document.getElementById("home-daily-btn")?.addEventListener("click", () => navigate("daily", { date: getTodayKey() }));
-  document.getElementById("home-collection-btn")?.addEventListener("click", () => navigate("collection"));
+  document.getElementById("home-collection-btn")?.addEventListener("click", event => {
+    const type = event.currentTarget.dataset.firstNew;
+    navigate("collection", type ? {type} : {});
+  });
+  topCrownsEl?.addEventListener("click", event => {
+    if (app.view === "home" && event.target.closest(".crown-link")) navigate("collection", {type:"crown"});
+  });
   homeBtn?.addEventListener("click", requestHomeNavigation);
   document.getElementById("top-shop-btn")?.addEventListener("click", () => openOverlay("shop"));
   document.getElementById("top-profile-btn")?.addEventListener("click", () => openOverlay("profile", { tab: "stats" }));
@@ -2276,8 +2391,41 @@
     renderRoute(route.view, route.options);
   });
 
+  function syncPipsEffects() {
+    document.body.dataset.effects = PipsFX.reduced() ? "reduced" : "full";
+    if (PipsFX.reduced()) PipsFX.clear();
+  }
+  syncPipsEffects();
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener?.("change", syncPipsEffects);
+  initializeCollectionViews();
+  grantEarnedCardBacks();
+  document.querySelector(".app-xp").insertAdjacentHTML("afterbegin", Pips.icon("star"));
+  for (const [id, icon] of Object.entries({
+    "top-shop-btn": "back", "top-profile-btn": "user", "top-menu-btn": "menu", "shell-modal-close": "close",
+  })) document.getElementById(id).innerHTML = Pips.icon(icon);
+  for (const [id, icon] of Object.entries({play: "play", daily: "calendar", collection: "album"})) {
+    document.getElementById(`home-${id}-btn`).insertAdjacentHTML("afterbegin", Pips.icon(icon));
+  }
   const initialRoute = routeFromLocation();
   history.replaceState({ view: initialRoute.view, options: initialRoute.options }, "", buildUrl(initialRoute.view, initialRoute.options));
   renderRoute(initialRoute.view, initialRoute.options);
+  // Keep the home button and next challenge current after playing in another tab.
+  const homeKeys = new Set([COLLECTION_VIEWED_KEY, CARD_BACK_COSMETICS_KEY, ITEM_STATS_KEY,
+    DISCOVERED_CHEATS_KEY, DISCOVERED_POWERS_KEY, DISCOVERED_JOKERS_KEY, BEST_SCORES_BY_MODE_KEY,
+    PROFILE_STATS_KEY, DECK_WINS_KEY, DECK_LEVEL_CLEARS_KEY, DAILY_LOCAL_KEY,
+    dailyCheckpointKey("normal"), dailyCheckpointKey("hard")]);
+  let homeSync;
+  window.addEventListener("storage", event => {
+    if (event.key && !homeKeys.has(event.key)) return;
+    if (app.view === "collection" && event.key === COLLECTION_VIEWED_KEY) renderCollection();
+    if (app.view !== "home" || homeSync) return;
+    homeSync = requestAnimationFrame(() => {
+      homeSync = null;
+      if (app.view !== "home") return;
+      syncCollectionButton(makeAlbum());
+      refreshHomeGoal();
+      refreshTopBar();
+    });
+  });
   window.setInterval(refreshTopBar, 750);
 })();

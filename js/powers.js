@@ -2,7 +2,7 @@ const POWERS = [
   {
     id: "balanced_nudges",
     name: "Balanced Nudges",
-    description: "Start each run with 5 Nudge +1 charges and 5 Nudge -1 charges.",
+    description: "Start with 5 Nudges in each direction.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -11,7 +11,7 @@ const POWERS = [
   {
     id: "updraft",
     name: "Updraft",
-    description: "Start each run with 10 Nudge +1 charges.",
+    description: "Start with 10 upward Nudges.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -20,7 +20,7 @@ const POWERS = [
   {
     id: "downforce",
     name: "Downforce",
-    description: "Start each run with 10 Nudge -1 charges.",
+    description: "Start with 10 downward Nudges.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -29,7 +29,7 @@ const POWERS = [
   {
     id: "double_bubble",
     name: "Double Bubble",
-    description: "Each Nudge charge moves the card twice as far.",
+    description: "Your Nudges move twice as far.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -38,7 +38,7 @@ const POWERS = [
   {
     id: "erratic",
     name: "Erratic",
-    description: "Each player-spent Nudge charge randomly moves 0, 1, 2, or 3 per charge, with equal odds.",
+    description: "Each Nudge moves 0, 1, 2 or 3 ranks with equal odds.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -47,7 +47,7 @@ const POWERS = [
   {
     id: "double_your_luck",
     name: "Double Your Luck",
-    description: "Each Nudge charge you use has a 50% chance not to be consumed. Green Energy is still spent.",
+    description: "Each Nudge has a 50% chance to keep its charge. You still spend Energy.",
     rarity: "rare",
     unlockAt: 0,
     weight: 1,
@@ -65,7 +65,7 @@ const POWERS = [
   {
     id: "insurance",
     name: "Insurance",
-    description: "Start each run with one general save against a wrong guess. More specific saves trigger first.",
+    description: "Survive one wrong guess. Other saves kick in first.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -74,7 +74,7 @@ const POWERS = [
   {
     id: "lucky_charm",
     name: "Lucky Charm",
-    description: "Choose three Cheats before your first guess each run.",
+    description: "Pick 3 Cheats before your first guess.",
     rarity: "rare",
     unlockAt: 0,
     weight: 1,
@@ -83,7 +83,7 @@ const POWERS = [
   {
     id: "swap_stack",
     name: "Swap Stack",
-    description: "Start each run with four Swap Cheats in hand.",
+    description: "Start with 4 Swap Cheats.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -92,7 +92,7 @@ const POWERS = [
   {
     id: "aces_wild",
     name: "Aces Wild",
-    description: "Aces count as both high and low, and can be nudged down to King while Kings can be nudged up to Ace.",
+    description: "Aces are high and low. Nudge down from Ace to King, or up from King to Ace.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -101,7 +101,7 @@ const POWERS = [
   {
     id: "lucky_opening",
     name: "Lucky Opening",
-    description: "Start each run with four Lucky 7 Cheats in hand.",
+    description: "Start with 4 Lucky 7 Cheats.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -110,7 +110,7 @@ const POWERS = [
   {
     id: "tears_before_playtime",
     name: "Tears Before Playtime",
-    description: "Start each run with two Tear Corner Cheats in hand.",
+    description: "Start with 2 Tear Corner Cheats.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -119,7 +119,7 @@ const POWERS = [
   {
     id: "cheaters_prosper",
     name: "Cheaters Prosper",
-    description: "Every time you play a Cheat, gain 2 Nudge +1 and 2 Nudge -1 charges.",
+    description: "Play a Cheat to gain 2 Nudges each way.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -128,7 +128,7 @@ const POWERS = [
   {
     id: "diamonds_are_forever",
     name: "Diamonds Are Forever",
-    description: "Wrong guesses do not end the run while the face-up card is a Diamond.",
+    description: "Your guess is safe when a Diamond is face up.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -137,7 +137,7 @@ const POWERS = [
   {
     id: "all_you_need_is_love",
     name: "All You Need Is Love",
-    description: "Wrong guesses do not end the run while the face-up card is a Heart.",
+    description: "Your guess is safe when a Heart is face up.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -146,7 +146,7 @@ const POWERS = [
   {
     id: "dig_down",
     name: "Dig Down",
-    description: "Wrong guesses do not end the run while the face-up card is a Spade.",
+    description: "Your guess is safe when a Spade is face up.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -155,7 +155,7 @@ const POWERS = [
   {
     id: "club_in_baby",
     name: "Club In Baby",
-    description: "Wrong guesses do not end the run while the face-up card is a Club.",
+    description: "Your guess is safe when a Club is face up.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -164,7 +164,7 @@ const POWERS = [
   {
     id: "brucie_bonus",
     name: "Brucie Bonus",
-    description: "If the revealed next card matches the face-up card, immediately choose an extra Power.",
+    description: "Match ranks on a reveal to pick an extra Power.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -173,7 +173,7 @@ const POWERS = [
   {
     id: "bingo",
     name: "Bingo",
-    description: "Gain 5 Nudge +1 and 5 Nudge -1 when you complete the four corners, your first horizontal row, and your second horizontal row.",
+    description: "Filling all 4 corners earns 5 Nudges each way. So do the first 2 rows you fill.",
     rarity: "common",
     unlockAt: 0,
     weight: 1,
@@ -182,7 +182,7 @@ const POWERS = [
   {
     id: "locky_7s",
     name: "Locky 7s",
-    description: "Gain 10 Nudge +1 and 10 Nudge -1 charges. From then on, any card that is or becomes a 7 locks at 7 and cannot be nudged.",
+    description: "Gain 10 Nudges each way. A card locks as soon as it’s a 7.",
     rarity: "rare",
     unlockAt: 0,
     weight: 1,

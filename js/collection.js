@@ -1,4 +1,6 @@
 (function () {
+  initializeCollectionViews();
+  grantEarnedCardBacks();
   const RESTORE_HOLD_DURATION_MS = 1800;
 
   const cosmetics = typeof getIncludedCardBackCosmetics === "function" ? getIncludedCardBackCosmetics() : [];
@@ -39,19 +41,18 @@
     return typeof loadExperience === "function" ? loadExperience() : 0;
   }
 
-  function setBalance(value) {
-    if (typeof saveExperience === "function") return saveExperience(value);
-    return value;
-  }
-
   function renderDots() {
     if (!dotsEl) return;
+    const owned = new Set(loadOwnedCardBackCosmetics());
+    const viewed = loadDiscoveredSet(COLLECTION_VIEWED_KEY);
     dotsEl.innerHTML = "";
-    cosmetics.forEach((_, index) => {
+    cosmetics.forEach((back, index) => {
       const dot = document.createElement("span");
       dot.className = `shop-dot${index === currentIndex ? " active" : ""}`;
+      dot.classList.toggle("is-new", owned.has(back.id) && !viewed.has("back:" + back.id));
       dotsEl.appendChild(dot);
     });
+    Pips.setNewFlash(document.getElementById("card-backs-title"), !!dotsEl.querySelector(".is-new"));
   }
 
   function renderCurrentCosmetic() {
@@ -65,32 +66,26 @@
     experienceEl.innerText = String(balance);
     nameEl.innerText = cosmetic.name;
     descEl.innerText = cosmetic.description || "";
-    costEl.innerText = owned ? (selected ? "Selected" : "Owned") : `${cosmetic.cost} XP`;
+    const goal = !owned && cosmetic.goal;
+    const progress = goal && getCardBackProgress()[goal.key];
+    costEl.innerText = owned ? (selected ? "Equipped" : "Owned") :
+      goal ? `${goal.label} · ${progress || 0} / ${goal.target}` : `${cosmetic.cost} XP`;
 
-    previewEl.className = `shop-card-preview card-back card-back-blue ${cosmetic.previewClass || ""}${owned ? "" : " locked"}`.trim();
-    if (cosmetic.image) {
-      previewEl.style.setProperty("--card-back-cosmetic-image", `url("${cosmetic.image}")`);
-    } else {
-      previewEl.style.removeProperty("--card-back-cosmetic-image");
-    }
-
-    actionBtn.disabled = selected || (!owned && balance < cosmetic.cost);
-    actionBtn.innerText = selected ? "Selected" : owned ? "Select" : `Buy ${cosmetic.cost} XP`;
-    if (noteEl) {
-      noteEl.innerText = selected
-        ? "This card back is active."
-        : owned
-          ? "Owned. Select it to use it on future face-down cards."
-          : balance >= cosmetic.cost
-            ? "Spend experience to unlock this card back."
-            : "Not enough experience yet.";
-    }
+    previewEl.className = "shop-card-preview";
+    previewEl.innerHTML = PipsBack.render(cosmetic);
+    actionBtn.disabled = selected || !!goal || (!owned && balance < cosmetic.cost);
+    actionBtn.innerText = selected ? "Equipped" : owned ? "Equip" : goal ? "Locked" : `Buy for ${cosmetic.cost} XP`;
+    if (noteEl) noteEl.innerText = `${currentIndex + 1} / ${cosmetics.length}`;
     renderDots();
   }
 
   function moveCosmetic(delta) {
     if (!cosmetics.length) return;
     currentIndex = (currentIndex + delta + cosmetics.length) % cosmetics.length;
+    const id = cosmetics[currentIndex].id;
+    if (isCardBackCosmeticOwned(id) && markCollectionViewed("back", id)) {
+      PipsFX.burst(previewEl, "hit", "gold");
+    }
     renderCurrentCosmetic();
   }
 
@@ -174,7 +169,7 @@
         cell.className = `profile-card-state-cell ${suit === SUITS[1] || suit === SUITS[2] ? "red" : "black"} ${isTorn ? "torn" : ""} ${isEnchanted ? "enchanted" : ""}`;
         const marks = [isTorn ? "torn corner" : "", isEnchanted ? "enchanted" : ""].filter(Boolean).join(" and ");
         cell.setAttribute("aria-label", `${rank.r}${suit}${marks ? ` has ${marks}` : " has no marks"}`);
-        cell.innerHTML = `<span class="profile-card-state-rank">${rank.r}</span><span class="profile-card-state-suit">${suit}</span>`;
+        cell.innerHTML = `<span class="profile-card-state-rank">${rank.r}</span><span class="profile-card-state-suit">${Pips.suitIcon(suit)}</span>`;
         cardStateGridEl.appendChild(cell);
       });
     });
@@ -259,7 +254,7 @@
     activeDiscoveryCard = null;
   }
 
-  function beginDiscoveryHold(card) {
+  function beginDiscoveryHold(card, inspect) {
     if (!card || card.dataset.hasDetail !== "true") return;
     clearDiscoveryHold();
     activeDiscoveryCard = card;
@@ -280,6 +275,7 @@
       detail.style.setProperty("--detail-left", `${left}px`);
       card.classList.add("detail-holding");
       detail.style.visibility = "";
+      inspect();
       discoveryHoldTimer = null;
     }, 420);
   }
@@ -298,6 +294,11 @@
         : included;
     if (summaryEl) summaryEl.innerText = `${discoveredCount}/${included.length} discovered`;
     ensureDiscoveryTabs(gridEl, typeLabel, renderDiscovery);
+    const type = typeLabel.toLowerCase();
+    const viewed = loadDiscoveredSet(COLLECTION_VIEWED_KEY);
+    const unseen = new Set(discoveredEntries.filter(entry => !viewed.has(type + ":" + entry.id)).map(entry => entry.id));
+    const foundTab = gridEl.closest(".collection-section").querySelector('[data-view="found"]');
+    Pips.setNewFlash(foundTab, unseen.size > 0);
 
     gridEl.innerHTML = "";
     gridEl.classList.toggle("locked-view", activeView === "locked");
@@ -329,14 +330,19 @@
       if (!discovered && activeView !== "locked") {
         name.textContent = `Unknown ${typeLabel}`;
       }
+      button.innerHTML = PipsItem.draw(discovered ? entry.id : "?");
       button.append(rarity, name);
+      function showDetail() {
+        if (summaryEl) summaryEl.innerText = `${entry.name} · ${detailText}`;
+        if (!unseen.delete(entry.id)) return;
+        markCollectionViewed(type, entry.id);
+        Pips.setNewFlash(button, false);
+        Pips.setNewFlash(foundTab, unseen.size > 0);
+        PipsFX.burst(button, "hit", "gold");
+      }
       if (discovered) {
-        const art = document.createElement("span");
-        art.className = "collection-discovery-art";
-        const group = { Cheat: "cheats", Power: "powers", Joker: "joker-symbols" }[typeLabel];
-        if (group) art.dataset.artwork = `${group}/${entry.id}`;
-        art.setAttribute("aria-hidden", "true");
-        button.appendChild(art);
+        Pips.setNewFlash(button, unseen.has(entry.id));
+        button.addEventListener("click", showDetail);
       }
       if (detailText) {
         detail.className = "collection-discovery-detail";
@@ -346,7 +352,7 @@
           if (event.button !== undefined && event.button !== 0) return;
           event.preventDefault();
           button.setPointerCapture?.(event.pointerId);
-          beginDiscoveryHold(button);
+          beginDiscoveryHold(button, showDetail);
         });
         button.addEventListener("pointerup", clearDiscoveryHold);
         button.addEventListener("pointerleave", clearDiscoveryHold);
@@ -357,9 +363,11 @@
   }
 
   function renderDiscovery() {
-    const discoveredCheats = typeof loadDiscoveredCheats === "function" ? loadDiscoveredCheats() : new Set();
-    const discoveredPowers = typeof loadDiscoveredPowers === "function" ? loadDiscoveredPowers() : new Set();
-    const discoveredJokers = typeof loadDiscoveredJokers === "function" ? loadDiscoveredJokers() : new Set();
+    const stats = loadItemUsageStats();
+    const picked = type => getCollectedItemIds(type, stats);
+    const discoveredCheats = picked("cheat");
+    const discoveredPowers = picked("power");
+    const discoveredJokers = picked("joker");
     renderDiscoveryGrid(cheatsGridEl, cheatsSummaryEl, Array.isArray(CHEATS) ? CHEATS : [], discoveredCheats, "Cheat");
     renderDiscoveryGrid(powersGridEl, powersSummaryEl, Array.isArray(POWERS) ? POWERS : [], discoveredPowers, "Power");
     renderDiscoveryGrid(jokersGridEl, jokersSummaryEl, Array.isArray(YELLOW_JOKERS) ? YELLOW_JOKERS : [], discoveredJokers, "Joker");
@@ -368,13 +376,8 @@
   actionBtn?.addEventListener("click", () => {
     const cosmetic = cosmetics[currentIndex] || cosmetics[0];
     const owned = isCardBackCosmeticOwned(cosmetic.id);
-    if (!owned) {
-      const balance = getBalance();
-      if (balance < cosmetic.cost) return;
-      setBalance(balance - cosmetic.cost);
-      unlockCardBackCosmetic(cosmetic.id);
-    }
-    saveSelectedCardBackCosmetic(cosmetic.id);
+    if (!equipCardBack(cosmetic.id)) return;
+    PipsFX.burst(previewEl, owned ? "streak" : "find");
     renderCurrentCosmetic();
   });
 

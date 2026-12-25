@@ -1,5 +1,9 @@
 # State Map (Storage Keys)
 
+The public `/52/beta/` build adds `beta52:` to the game keys below. On the first visit it copies saved progress from the original game on the same origin. It leaves the original save and active session untouched. The beta uses a separate `pips-52-beta-` cache.
+
+The iOS app and Android Friends APK use the keys below without a prefix. Each installation has its own storage, separate from the browser. Installing an update over the same app preserves progress. The apps load bundled assets and skip web service worker registration.
+
 ## High-Impact `localStorage`
 - `hl_prototype_best_scores_by_mode`
 - `hl_prototype_selected_deck`
@@ -13,6 +17,7 @@
 - `hl_prototype_nudge_button_order`
 - `hl_prototype_daily_player_id`
 - `hl_prototype_daily_attempts_local`
+- `hl_prototype_daily_attempts_local:active:normal` and `hl_prototype_daily_attempts_local:active:hard` hold unfinished hands. Each is cleared on completion and falls back to `sessionStorage` if the local write fails.
 - `hl_prototype_hero_name`
 - `hl_prototype_heroes_local`
 - `hl_prototype_black_scores_local`
@@ -24,6 +29,8 @@
 - `hl_prototype_card_stats`
 - `hl_prototype_card_back_status`
 - `hl_prototype_cheat_unlocks`
+- `hl_prototype_item_usage_stats_v1` records offers, picks and uses. The first offer can show NEW even when progression unlocked that item many runs ago. Picking it earns the collection reveal.
+- `hl_prototype_collection_viewed_v1` stores the `type:id` of each collectible the player has opened. Existing items start viewed except for newly awarded Yellow and Black crowns from earlier wins. NEW stays until the player opens each item.
 - `hl_prototype_run_debug_log`
 - `hl_prototype_last_seed`
 - `hl_prototype_meta_progression`

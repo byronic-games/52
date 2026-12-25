@@ -35,7 +35,7 @@ function ensureTutorialGuessWillResolveAsCorrect(type) {
 
 function handleGuessButtonPress(type) {
   if (window.tutorialController?.isBlockingGuess?.(type) === true) return;
-  if (window.tutorialController?.shouldForceCorrectGuess?.() === true) {
+  if (state.runMode !== "daily" && window.tutorialController?.shouldForceCorrectGuess?.() === true) {
     ensureTutorialGuessWillResolveAsCorrect(type);
   }
 
@@ -88,142 +88,62 @@ function createTutorialController() {
 
   const runSteps = [
     {
-      target: "#current-card",
-      title: "Current Card",
-      copy: "This is your live card. Hold it for active-effect details. Aces are low, Jacks are 11, Queens are 12, and Kings are 13.",
-      placement: "lower",
-    },
-    {
-      target: "#face-down-deck",
-      title: "Next Card",
-      copy: "This is the unknown card. Your Higher or Lower guess is about this card, not the rest of the deck.",
-      placement: "lower",
-    },
-    {
-      target: "#run-message-row",
-      title: "Run Messages",
-      copy: "Important effects appear here: correct guesses, saves, Joker effects, and anything the game needs you to know right now.",
-      placement: "lower",
+      target: "#card-row",
+      title: "Higher or lower?",
+      copy: "Guess how the hidden card compares with the one on the left. Aces are low, Kings are high. Ties are safe.",
     },
     {
       target: "#controls",
-      title: "Simple Rule",
-      copy: "Guess Higher if you think the next card is above the current value. Guess Lower if it is below. Equal values are safe and keep the run alive.",
-      placement: "lower",
-    },
-    {
-      target: "#controls",
-      title: "Make A Guess",
-      copy: "Pick Higher or Lower. Tutorial guesses are protected while you learn.",
+      title: "Try a guess",
+      copy: "Pick Higher or Lower. Your first three guesses are protected.",
       requireGuess: true,
-      clearView: true,
       compact: true,
-      placement: "lower",
     },
     {
       target: "#cheats-panel",
-      title: "Nudges",
-      copy: "Nudges tweak the current card value. Blue runs award them from correct guesses, and some Powers make them stronger.",
-      placement: "lower",
+      title: "Nudge",
+      copy: "Use − or + to shift the face-up card for one guess. The little numbers show how many nudges you have.",
     },
     {
       target: "#controls",
-      title: "Build Your Streak",
-      copy: "Keep guessing safely. A short streak earns a special card choice.",
+      title: "Fill the stars",
+      copy: "Make two more guesses to earn a Cheat.",
       requireGuess: true,
       untilCorrectAnswers: 3,
       waitForCheatOffer: true,
-      clearView: true,
       compact: true,
-      placement: "lower",
     },
     {
-      target: "#cheat-choice-container .choice-modal",
-      title: "Choose Your First Cheat",
-      copy: "Cheats are one-use cards. They can reveal information, move cards, save guesses, change values, or set up rewards. Pick one.",
+      target: "#cheat-choice-list",
+      title: "Pick a Cheat",
+      copy: "Tap to preview. Collect one to keep in your hand.",
       requireCheatPick: true,
       showHighlight: false,
-      clearView: true,
       compact: true,
       placement: "upper",
     },
     {
       target: "#cheats-panel .cheat-scroll-window",
-      title: "Held Cheats",
-      copy: "Chosen Cheats live here. Tap one to use it, or hold it for details. Some work now; some wait for reveal.",
-      clearView: true,
-      placement: "lower",
+      title: "Your hand",
+      copy: "Tap a Cheat to use it. Hold a Cheat or a Power to read its effect.",
     },
     {
       target: "#memory-panel",
-      title: "The Grid",
-      copy: "The grid records found cards. Use it to judge what values may still be face down. Some effects can change what you know.",
+      title: "Keep track",
+      copy: "The grid shows the cards you’ve seen. Use it to work out what’s left. Clear all 52 to win!",
       focusBox: true,
-      clearView: true,
       placement: "upper",
-    },
-    {
-      target: "#top-crowns",
-      title: "Powers",
-      copy: "Your shield in the top bar shows your starting Power. Hold Powers for details. Extra Power choices can appear during a run.",
-      clearView: true,
-      placement: "lower",
-    },
-    {
-      target: "#run-log-btn",
-      title: "Run Log",
-      copy: "Open the log whenever you want to check what happened. Settings also let you download or share a run log for debugging.",
-      clearView: true,
-      placement: "lower",
-    },
-    {
-      target: "#top-menu-btn",
-      title: "More Modes",
-      copy: "From the main menu you will unlock Green Energy runs, Yellow Joker runs, Orange hybrid runs, Daily challenges, the Collection, Profiles, Heroes, and the final Black Deck.",
-      clearView: true,
-      placement: "lower",
-    },
-    {
-      target: "#cheats-panel",
-      title: "You're Ready",
-      copy: "Clear all 52 cards to win the run. Start simple: read the message, use the grid, spend Nudges carefully, and hold Cheats before playing them.",
-      nextLabel: "Let's go.",
-      clearView: true,
-      placement: "lower",
+      nextLabel: "Play",
     },
   ];
 
   const powerSteps = [
     {
-      target: "#power-choice-container .choice-modal",
-      title: "Starting Power",
-      copy: "Before each run, pick a starting Power. Powers offer Nudges or other benefits. Choose the one that helps most.",
-      showHighlight: false,
-      clearView: true,
-      compact: true,
-      placement: "upper",
-    },
-    {
-      target: "#power-choice-current-card",
-      title: "Starting Card",
-      copy: "This is the card your run will begin on. Use it to choose a Power that fits the opening position.",
-      clearView: true,
-      placement: "upper",
-    },
-    {
       target: "#power-choice-list",
-      title: "Power Options",
-      copy: "Read both options, or hold either Power for details. Some give Nudges, protect mistakes, change values, or reward specific reveals.",
-      clearView: true,
-      placement: "upper",
-    },
-    {
-      target: "#power-choice-list .choice-card",
-      title: "Choose To Continue",
-      copy: "Pick a Power now to begin the run.",
+      title: "Pick a Power",
+      copy: "Look at your starting card. Tap a Power to take it into this run.",
       requirePowerPick: true,
       showHighlight: false,
-      clearView: true,
       compact: true,
       placement: "upper",
     },
@@ -376,7 +296,7 @@ function createTutorialController() {
     clearRevealAdvancePoll();
     overlay.classList.add("hidden");
     overlay.setAttribute("aria-hidden", "true");
-    overlay.classList.remove("tutorial-clear-view");
+    overlay.classList.remove("tutorial-choice");
     overlay.classList.remove("tutorial-dialog-upper");
     overlay.classList.remove("tutorial-dialog-compact");
     syncTutorialLockedControls();
@@ -403,7 +323,7 @@ function createTutorialController() {
       ? "Waiting..."
       : (step.nextLabel || (stepIndex === steps.length - 1 ? "Finish" : "Next"));
     nextBtn.disabled = !!step.requireGuess || !!step.requirePowerPick || !!step.requireCheatPick || !!step.requireCheatUse;
-    overlay.classList.toggle("tutorial-clear-view", !!step.clearView);
+    overlay.classList.toggle("tutorial-choice", !!(step.requirePowerPick || step.requireCheatPick));
     overlay.classList.toggle("tutorial-dialog-compact", !!step.compact);
     overlay.classList.toggle("tutorial-dialog-upper", resolveDialogPlacement(step) === "upper");
     setFocusTarget(step);
@@ -623,7 +543,7 @@ function createTutorialController() {
     const requiredCorrectAnswers = Number(step.untilCorrectAnswers) || 0;
     if (requiredCorrectAnswers > 0 && after.correctAnswers < requiredCorrectAnswers) {
       const guessesLeft = requiredCorrectAnswers - after.correctAnswers;
-      state.message = `Keep going: ${guessesLeft} left.`;
+      state.message = `${guessesLeft} more to go!`;
       render();
       return;
     }
@@ -721,6 +641,7 @@ function createTutorialController() {
     handlePowerPicked,
     handleCheatPicked,
     handleCheatUsed,
+    suspend: () => closeOverlay(),
     closeAndComplete: () => closeOverlay({ complete: true }),
   };
 }
@@ -754,10 +675,7 @@ window.handleTutorialCheatUsed = (cheat, result) =>
 
 document.getElementById("restart-btn").onclick = () => {
   const runIsActive = !state.gameOver && !!state.current;
-  const runWasCompletelyCleared =
-    state.gameOver &&
-    typeof getRunScoreFromCorrectAnswers === "function" &&
-    getRunScoreFromCorrectAnswers(state.correctAnswers) >= 52;
+  const runWasCompletelyCleared = state.gameOver && state.deckCleared;
 
   if (state.saveScumPendingContinue && state.saveScumSnapshot) {
     restoreSaveScumCheckpoint("Save Scum reloaded the checkpoint.");
@@ -765,12 +683,17 @@ document.getElementById("restart-btn").onclick = () => {
   }
 
   if (state.runMode === "daily") {
+    if (state.gameOver) {
+      clearPendingRevealTimers();
+      clearGameOverEffects({ settleExperience: true });
+      clearVictoryEffects();
+      showDailyBoard(state.dailyDateKey, state.dailyVariant);
+      return;
+    }
     const variantLabel = typeof getDailyVariantConfig === "function"
       ? getDailyVariantConfig(state.dailyVariant).label || "Daily"
       : "Daily";
-    state.message = state.gameOver
-      ? `${variantLabel} Daily is complete. View the daily board for your result.`
-      : `${variantLabel} Daily runs cannot be restarted.`;
+    state.message = `${variantLabel} Daily runs cannot be restarted.`;
     render();
     return;
   }
@@ -886,6 +809,7 @@ function openRunLogModal() {
     renderRunLogList();
   }
   openMenuModal("game-log-modal");
+  document.querySelector("#game-log-modal .log-dialog").scrollTop = 0;
 }
 
 const SETTINGS_RESET_HOLD_MS = 5000;
@@ -953,17 +877,12 @@ function setSettingsModalStatus(message = "") {
   if (status) status.innerText = message;
 }
 
-function applyVisualTheme(theme) {
-  document.body.dataset.visuals = theme === "new" ? "new" : "neon";
-}
-
 function refreshSettingsModalState() {
   const soundToggle = document.getElementById("settings-sound-toggle");
   const hapticsToggle = document.getElementById("settings-haptics-toggle");
   const fastRevealToggle = document.getElementById("settings-fast-reveal-toggle");
   const effectsSelect = document.getElementById("settings-effects-select");
   const tutorialToggle = document.getElementById("settings-tutorial-toggle");
-  const visualsSelect = document.getElementById("settings-visuals-select");
   const buttonOrderSelect = document.getElementById("settings-button-order-select");
   const nudgeOrderSelect = document.getElementById("settings-nudge-order-select");
   const experienceToggle = document.getElementById("settings-experience-toggle");
@@ -978,9 +897,6 @@ function refreshSettingsModalState() {
   if (effectsSelect) effectsSelect.value = loadEffectsPreference();
   if (tutorialToggle) {
     tutorialToggle.checked = isTutorialToggleOn();
-  }
-  if (visualsSelect) {
-    visualsSelect.value = loadVisualTheme();
   }
   if (buttonOrderSelect) {
     buttonOrderSelect.value = loadGuessButtonOrder();
@@ -1224,13 +1140,6 @@ document.getElementById("settings-effects-select")?.addEventListener("change", (
   setSettingsModalStatus(event.target.value === "reduced" ? "Reduced effects enabled." : "Full effects enabled.");
 });
 
-document.getElementById("settings-visuals-select")?.addEventListener("change", (event) => {
-  const theme = event.target.value === "new" ? "new" : "neon";
-  saveVisualTheme(theme);
-  applyVisualTheme(theme);
-  render();
-});
-
 document.getElementById("settings-tutorial-toggle")?.addEventListener("change", (event) => {
   if (event.target.checked) {
     sessionStorage.setItem(getTutorialForceReplayKey(), "1");
@@ -1447,6 +1356,10 @@ async function openVictoryModal() {
 
   if (!modal || !seedEl || !statusEl || !inputEl) return;
 
+  const trophy = modal.querySelector(".victory-dialog");
+  const crown = getVictoryCrown();
+  trophy.querySelector(".pip-item, .pip-crown")?.remove();
+  trophy.insertAdjacentHTML("afterbegin", crown ? Pips.crown(crown.id) : PipsItem.draw("king_for_a_day"));
   const preferredName = loadPreferredHeroName();
   if (preferredName && state.runMode !== "daily") {
     const result = await submitHeroWin(
@@ -1469,7 +1382,7 @@ async function openVictoryModal() {
   modal.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
 
-  setTimeout(() => inputEl.focus(), 0);
+  if (matchMedia("(pointer:fine)").matches) setTimeout(() => inputEl.focus(), 0);
 }
 
 window.promptHeroNameForVictory = openVictoryModal;
@@ -1533,6 +1446,10 @@ document.getElementById("victory-modal")?.addEventListener("click", (e) => {
 window.addEventListener("pagehide", () => {
   if (window.skipAutoSnapshot) return;
   if (window.devModeEnabled || state.devMode) return;
+  // A tab can close after a run ends but before the last flip pays out.
+  if (state.gameOver && state.current && !state.openingPreview && !state.saveScumPendingContinue) {
+    awardExperienceForCurrentRun({ animate: false });
+  }
   saveGameStateSnapshot(state);
 });
 
@@ -1573,6 +1490,8 @@ window.addEventListener("wheel", () => {
 }, { passive: true });
 
 window.addEventListener("keydown", (e) => {
+  if (document.body.dataset.appView && document.body.dataset.appView !== "play") return;
+  if (document.body.classList.contains("shell-modal-open") || e.target?.matches("input, textarea, select, [contenteditable]")) return;
   const debugEnabled = !!window.testModeEnabled;
   const matchesKey = (key, code) => e.key === key || e.key === key.toUpperCase() || e.code === code;
 
@@ -1663,8 +1582,7 @@ window.addEventListener("keydown", (e) => {
 
   if (state.gameOver || state.pendingCheatOptions.length > 0 || state.pendingPowerOptions.length > 0) return;
 
-  if (e.key === "ArrowUp") makeGuess("higher");
-  if (e.key === "ArrowDown") makeGuess("lower");
+  if (document.body.classList.contains("modal-open") || document.querySelector("#shell-menu:not(.hidden)")) return;
+  if (e.key === "ArrowUp") document.getElementById("higher-btn").click();
+  if (e.key === "ArrowDown") document.getElementById("lower-btn").click();
 });
-
-applyVisualTheme(loadVisualTheme());

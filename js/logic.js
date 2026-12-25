@@ -135,14 +135,10 @@ let currentCardNudgeAnimationTimer = null;
 let currentCardNudgeMidpointTimer = null;
 let gameShellFlashTimer = null;
 let recentlySeenCardTimer = null;
-let victoryEffectTimer = null;
-let victoryConfettiWaveTimer = null;
-let victoryConfettiClearTimer = null;
 let gameOverMessageTimer = null;
 let cardRevealAnimationToken = null;
 const revealEffectRules = [];
 const GAME_OVER_MESSAGE_REVEAL_DELAY_MS = 520;
-const VICTORY_CONFETTI_FADE_MS = 420;
 
 function isDevModeRun() {
   return !!(window.devModeEnabled || state?.devMode);
@@ -308,6 +304,7 @@ function clearGameOverEffects(options = {}) {
   if (
     settleExperience &&
     state.gameOver &&
+    !state.saveScumPendingContinue &&
     !state.openingPreview &&
     !state.victoryMessageActive &&
     !state.experienceAwardedForRun &&
@@ -326,113 +323,31 @@ function clearGameOverEffects(options = {}) {
   }
 }
 
-function clearVictoryEffects(options = {}) {
-  const fade = !!options.fade;
-  const gameEl = document.getElementById("game");
-  const bannerEl = document.getElementById("victory-banner");
-  const confettiEl = document.getElementById("victory-confetti");
-
-  if (gameEl) {
-    gameEl.classList.remove("victory-effect-active");
-  }
+function clearVictoryEffects() {
+  PipsFX.endVictory();
+  document.getElementById("game")?.classList.remove("victory-effect-active");
   state.victoryMessageActive = false;
   state.victoryMessageJustReleased = false;
-  if (bannerEl) {
-    bannerEl.innerText = "";
-  }
-  if (victoryConfettiWaveTimer) {
-    clearInterval(victoryConfettiWaveTimer);
-    victoryConfettiWaveTimer = null;
-  }
-  if (victoryConfettiClearTimer) {
-    clearTimeout(victoryConfettiClearTimer);
-    victoryConfettiClearTimer = null;
-  }
-  if (confettiEl) {
-    if (fade && confettiEl.childElementCount > 0) {
-      confettiEl.classList.add("is-fading");
-      victoryConfettiClearTimer = setTimeout(() => {
-        confettiEl.innerHTML = "";
-        confettiEl.classList.remove("is-fading");
-        victoryConfettiClearTimer = null;
-      }, VICTORY_CONFETTI_FADE_MS);
-    } else {
-      confettiEl.innerHTML = "";
-      confettiEl.classList.remove("is-fading");
-    }
-  }
-  if (victoryEffectTimer) {
-    clearTimeout(victoryEffectTimer);
-    victoryEffectTimer = null;
-  }
 }
 
-function spawnVictoryConfetti() {
-  if (typeof shouldUseReducedEffects === "function" && shouldUseReducedEffects()) return;
-  const confettiEl = document.getElementById("victory-confetti");
-  if (!confettiEl) return;
-
-  const colors = ["#9ff0ff", "#5bdbfb", "#c7ff54", "#f5ebff", "#ffcf72", "#f77df6"];
-  const piecesPerWave = 34;
-  let waveIndex = 0;
-
-  confettiEl.innerHTML = "";
-  confettiEl.classList.remove("is-fading");
-
-  const spawnWave = (waveOffset = 0) => {
-    for (let i = 0; i < piecesPerWave; i += 1) {
-      const piece = document.createElement("span");
-      const driftX = Math.round((Math.random() - 0.5) * 140);
-      const swayAmplitude = 14 + Math.round(Math.random() * 34);
-      const swayDirection = Math.random() < 0.5 ? -1 : 1;
-      const swayTiming = 0.72 + Math.random() * 0.56;
-      const swayPhase = Math.random() * Math.PI * 2;
-      const spinDirection = Math.random() < 0.5 ? -1 : 1;
-      const spinAmount = spinDirection * (160 + Math.round(Math.random() * 380));
-      const fallDuration = 3300 + Math.round(Math.random() * 1900);
-      const setWavePoint = (progress) => {
-        const wave = Math.sin((progress * Math.PI * 2 * 2.35 * swayTiming) + swayPhase);
-        return `${Math.round((driftX * progress) + (wave * swayAmplitude * swayDirection))}px`;
-      };
-      piece.className = "confetti-piece";
-      piece.style.setProperty("--x", `${Math.random() * 100}%`);
-      piece.style.setProperty("--x-12", setWavePoint(0.12));
-      piece.style.setProperty("--x-24", setWavePoint(0.24));
-      piece.style.setProperty("--x-36", setWavePoint(0.36));
-      piece.style.setProperty("--x-48", setWavePoint(0.48));
-      piece.style.setProperty("--x-60", setWavePoint(0.6));
-      piece.style.setProperty("--x-72", setWavePoint(0.72));
-      piece.style.setProperty("--x-84", setWavePoint(0.84));
-      piece.style.setProperty("--drift-x", `${driftX}px`);
-      piece.style.setProperty("--fall-distance", `${105 + Math.round(Math.random() * 30)}vh`);
-      piece.style.setProperty("--spin-12", `${Math.round(spinAmount * 0.12)}deg`);
-      piece.style.setProperty("--spin-24", `${Math.round(spinAmount * 0.24)}deg`);
-      piece.style.setProperty("--spin-36", `${Math.round(spinAmount * 0.36)}deg`);
-      piece.style.setProperty("--spin-48", `${Math.round(spinAmount * 0.48)}deg`);
-      piece.style.setProperty("--spin-60", `${Math.round(spinAmount * 0.6)}deg`);
-      piece.style.setProperty("--spin-72", `${Math.round(spinAmount * 0.72)}deg`);
-      piece.style.setProperty("--spin-84", `${Math.round(spinAmount * 0.84)}deg`);
-      piece.style.setProperty("--spin-amount", `${spinAmount}deg`);
-      piece.style.setProperty("--fall-duration", `${fallDuration}ms`);
-      piece.style.setProperty("--fall-delay", `${waveOffset + Math.round(Math.random() * 320)}ms`);
-      piece.style.setProperty("--confetti-color", colors[(waveIndex * piecesPerWave + i) % colors.length]);
-      confettiEl.appendChild(piece);
-      window.setTimeout(() => {
-        piece.remove();
-      }, waveOffset + fallDuration + 700);
-    }
-    waveIndex += 1;
-  };
-
-  spawnWave(0);
-  spawnWave(320);
-  spawnWave(640);
-  victoryConfettiWaveTimer = setInterval(() => {
-    spawnWave(0);
-  }, 900);
+function scheduleVictoryPrompt() {
+  if (isDevModeRun() || state.runMode === "daily" || state.currentDeckKey === "black" ||
+      state.victoryPromptShown || typeof window.promptHeroNameForVictory !== "function") return;
+  state.victoryPromptShown = true;
+  const seed = state.runSeed;
+  // Give the last card and the reward a moment before asking for a name.
+  const delay = shouldUseReducedEffects() || loadPreferredHeroName() ? 900 : 2250;
+  window.setTimeout(() => {
+    if (state.runSeed !== seed || !state.deckCleared || document.body.dataset.appView !== "play") return;
+    window.promptHeroNameForVictory();
+  }, delay);
 }
 
 function triggerVictoryEffect(titleText = "CONGRATULATIONS!") {
+  if (state.pendingRevealAnimation && !state.pendingRevealAnimation.messageReleased) {
+    state.pendingRevealAnimation.victoryTitle = titleText;
+    return;
+  }
   if (!ENABLE_VICTORY_EFFECTS) return;
 
   const gameEl = document.getElementById("game");
@@ -455,7 +370,11 @@ function triggerVictoryEffect(titleText = "CONGRATULATIONS!") {
       pulse: true,
     });
   }
-  spawnVictoryConfetti();
+  PipsFX.victory(getVictoryCrown());
+  const detail = document.getElementById("game-over-detail");
+  if (detail && state.deckCleared && !isDevModeRun() && loadExperienceDisplayEnabled()) {
+    detail.textContent = `Clear bonus  +${getDeckCompletionExperienceBonus()} XP`;
+  }
   void gameEl.offsetWidth;
   gameEl.classList.add("victory-effect-active");
   if (typeof renderMessage === "function") renderMessage();
@@ -482,7 +401,7 @@ function triggerGameOverEffect(detailText = "") {
   void gameEl.offsetWidth;
   gameEl.classList.add("game-over-effect");
   if (detailEl) {
-    detailEl.innerText = detailText || "";
+    detailEl.innerText = cleanPlayerLogMessage(detailText);
   }
   gameOverMessageTimer = setTimeout(() => {
     state.gameOverMessageReady = true;
@@ -549,7 +468,7 @@ function setCurrentCardFeedback(effect) {
 }
 
 function setCurrentCardNudgeAnimation(direction, fromValue, toValue) {
-  if (!state.current || !Number.isFinite(fromValue) || !Number.isFinite(toValue) || fromValue === toValue) {
+  if (shouldUseReducedEffects() || !state.current || !Number.isFinite(fromValue) || !Number.isFinite(toValue) || fromValue === toValue) {
     state.currentNudgeAnimation = null;
     return;
   }
@@ -577,7 +496,9 @@ function setCurrentCardNudgeAnimation(direction, fromValue, toValue) {
   currentCardNudgeMidpointTimer = setTimeout(() => {
     if (state.currentNudgeAnimation?.id === animation.id) {
       state.currentNudgeAnimation.showFromValue = false;
-      if (typeof renderCurrentCard === "function") renderCurrentCard();
+      renderCurrentCard();
+      PipsFX.burst(document.getElementById("current-card"), "nudge", direction === "up" ? "blue" : "gold");
+      renderButtons();
     }
     currentCardNudgeMidpointTimer = null;
   }, 162);
@@ -896,6 +817,28 @@ function resolvePendingRewardQueues() {
   return false;
 }
 
+function deliverRevealReward() {
+  const reward = state.revealReward;
+  state.revealReward = null;
+  state.pauseForCheat = false;
+  const power = reward.kind === "power";
+  const queue = power ? state.pendingPowerAwardQueue : state.pendingCheatAwardQueue;
+  const reason = (reward.queued && queue.shift()) || reward.reason;
+  if (power) offerRewardPowerChoice(reason);
+  else offerCheatChoice(reason);
+  render();
+}
+
+function scheduleRevealReward(kind, reason, queued = false) {
+  // A reload during the flip must preserve the earned choice.
+  const reward = { kind, reason, queued };
+  state.revealReward = reward;
+  render();
+  setTimeout(() => {
+    if (state.revealReward === reward) deliverRevealReward();
+  }, getRewardChoiceDelay());
+}
+
 function getRewardChoiceDelay() {
   const timing = typeof getRevealTiming === "function" ? getRevealTiming() : null;
   if (!timing) return 250;
@@ -914,6 +857,7 @@ function previewPendingRunBehindPowerChoice(deck, runMode = "standard", deckKey 
   state.current = null;
   state.gameOver = false;
   state.openingPreview = false;
+  state.deckCleared = false;
   state.handCard = null;
   state.currentValueModifier = 0;
   state.nextCardValueModifier = 0;
@@ -1053,6 +997,7 @@ function openPowerChoice(forceRandom = false) {
   state.pendingPowerOptions = tutorialAssistActive
     ? getTutorialNudgePowerOptions(2, chosenSeed)
     : getRandomPowerOptions(2, chosenSeed);
+  if (typeof recordItemsOffered === "function") recordItemsOffered("power", state.pendingPowerOptions);
   state.pendingRunMode = "standard";
   state.pendingDailyDateKey = "";
   state.pendingDailyVariant = "normal";
@@ -1243,6 +1188,11 @@ function startRunWithPower(powerId) {
   const dailyVariant = runMode === "daily" && typeof normalizeDailyVariant === "function"
     ? normalizeDailyVariant(state.pendingDailyVariant)
     : "normal";
+  // Another tab may have started or finished while the picker was open.
+  if (runMode === "daily" && !isDevModeRun() && getLocalDailyAttempt(dailyDateKey, dailyVariant)) {
+    startOrResumeDaily(dailyDateKey, dailyVariant);
+    return;
+  }
   const dailyConfig = runMode === "daily" && typeof getDailyVariantConfig === "function"
     ? getDailyVariantConfig(dailyVariant)
     : null;
@@ -1293,18 +1243,15 @@ function startRunWithPower(powerId) {
     pendingCheatOptions: [],
     pendingCheatAwardQueue: [],
     pendingPowerAwardQueue: [],
-    message:
-      activePowers.length > 0
-        ? `Run started with seed ${chosenSeed} and power: ${activePowers
-            .map(getPowerName)
-            .join(", ")}.`
-        : `Run started with seed ${chosenSeed}.`,
+    message: "",
+    tableFeedback: null,
     temporaryMessageText: "",
     temporaryMessageUntil: 0,
     playerLog: [],
     runRandomState: null,
     lastPlayerLogMessage: "",
     gameOver: false,
+    deckCleared: false,
     openingPreview: false,
     gameOverMessageReady: false,
     gameOverMessageJustReleased: false,
@@ -1456,6 +1403,8 @@ function startRunWithPower(powerId) {
   }
 
   applyRunPowerSetup(selectedPowerId);
+  const openingPower = selectedPowerId ? ` with ${getPowerName(selectedPowerId)}` : "";
+  setTemporaryMessage(`Run started${openingPower}. Seed ${chosenSeed}.`);
   clearRunDebugLog();
   appendRunDebugLog("run_started", {
     selectedPowerId,
@@ -1481,8 +1430,9 @@ function startRunWithPower(powerId) {
   const luckyCharmQueued = queueLuckyCharmOpeningChoices(selectedPowerId);
   render();
   if (luckyCharmQueued) {
+    const run = state;
     setTimeout(() => {
-      resolvePendingRewardQueues();
+      if (state === run) resolvePendingRewardQueues();
     }, openingDealAlreadyStarted ? 0 : 450);
   }
   if (typeof window.maybeStartFirstRunTutorial === "function") {
@@ -1511,6 +1461,7 @@ function handleRunFinished(finalScore) {
   const dailyConfig = typeof getDailyVariantConfig === "function"
     ? getDailyVariantConfig(dailyVariant)
     : null;
+  if (hasPlayedDaily(dateKey, dailyVariant)) return;
   const playerName = loadPreferredPlayerName();
   const dailyCardsCleared = getRunScoreFromCorrectAnswers(finalScore);
   const scoredBonusCheatPicks = getDailyScoredBonusCount(state.dailyScoredBonusCheatPicks);
@@ -1592,19 +1543,9 @@ function handleRunFinished(finalScore) {
     suitCounts,
   });
 
-  submitDailyResult(entry).finally(() => {
-    window.setTimeout(() => {
-      const params = new URLSearchParams({ date: dateKey });
-      if (dailyVariant !== "normal") {
-        params.set("variant", dailyVariant);
-      }
-      if (typeof window.appShellNavigate === "function") {
-        window.appShellNavigate("daily", Object.fromEntries(params.entries()), { replace: true });
-      } else {
-        window.location.href = `daily.html?${params.toString()}`;
-      }
-    }, 900);
-  });
+  // The result is written locally before upload. Leave the last comparison
+  // visible until the player asks for the board, even on a fast connection.
+  void submitDailyResult(entry);
 }
 
 function startRun(forceRandom = false) {
@@ -1621,11 +1562,11 @@ function pickPowerFromChoice(index) {
 
   const power = state.pendingPowerOptions[index];
   if (!power) return;
-  if (typeof recordItemUsageStat === "function") {
+  // startRunWithPower records the starting pick. Only bonus picks belong here.
+  const isRewardChoice = !!state.activePowerAwardReason;
+  if (isRewardChoice && typeof recordItemUsageStat === "function") {
     recordItemUsageStat("power", power.id, "picked");
   }
-
-  const isRewardChoice = !!state.activePowerAwardReason;
   if (typeof window.handleTutorialPowerPicked === "function") {
     window.handleTutorialPowerPicked(power, isRewardChoice);
   }
@@ -1645,9 +1586,6 @@ function pickPowerFromChoice(index) {
   }
 
   startRunWithPower(power.id);
-  state.activePowerAwardReason = "";
-  setTemporaryMessage(`${power.name} selected!`);
-  render();
 }
 
 function updateBestScoreIfNeeded() {
@@ -1704,14 +1642,15 @@ function winCurrentRunForDev() {
 
   state.index = Math.max(0, state.deck.length - 1);
   state.current = state.deck[state.index] || state.current;
-  state.correctAnswers = Math.max(Number(state.correctAnswers) || 0, Math.max(0, state.deck.length - 1));
-  state.seenCardIds = new Set(state.deck.map((card) => card?.id).filter(Boolean));
+  state.correctAnswers = Math.max(0, getCurrentDeckTargetCount() - 1);
+  state.seenCardIds = new Set(state.deck.filter(card => !isJokerCard(card)).map((card) => card?.id).filter(Boolean));
   state.gridCardIds = new Set(state.seenCardIds);
   state.pendingCheatOptions = [];
   state.pendingPowerOptions = [];
   state.pendingCheatAwardQueue = [];
   state.pendingPowerAwardQueue = [];
   state.gameOver = true;
+  state.deckCleared = true;
   state.victoryPromptShown = true;
   state.message = "Dev: deck cleared. Records disabled.";
   render();
@@ -1745,16 +1684,18 @@ function nearlyCompleteRunForDev() {
   const targetIndex = Math.max(0, state.deck.length - 2);
   state.index = targetIndex;
   state.current = state.deck[targetIndex] || state.deck[0] || null;
-  state.correctAnswers = targetIndex;
   state.seenCardIds = new Set(
     state.deck
       .slice(0, targetIndex + 1)
+      .filter((card) => !isJokerCard(card))
       .map((card) => card?.id)
       .filter(Boolean)
   );
+  state.correctAnswers = Math.max(0, state.seenCardIds.size - 1);
   state.gridCardIds = new Set(state.seenCardIds);
   state.gameOver = false;
   state.openingPreview = false;
+  state.deckCleared = false;
   state.gameOverDisplayCards = null;
   state.gameOverMessageReady = false;
   state.gameOverMessageJustReleased = false;
@@ -1912,7 +1853,9 @@ function resolveSellYourSoulAfterReveal(wasArmed, naturallySafe) {
 }
 
 function getCurrentDeckTargetCount() {
-  return Array.isArray(state.deck) && state.deck.length > 0 ? state.deck.length : 52;
+  // The memory grid tracks playing cards. Hazards have their own counter.
+  if (!state.deck?.length) return 52;
+  return state.deck.filter(card => !isJokerCard(card)).length;
 }
 
 function completeRunAfterDeckExhausted(reason = "deck_exhausted") {
@@ -1937,6 +1880,7 @@ function completeRunAfterDeckExhausted(reason = "deck_exhausted") {
   }
   state.message = getText("game.deckCleared");
   state.gameOver = true;
+  state.deckCleared = true;
   triggerVictoryEffect();
   handleRunFinished(state.correctAnswers);
   return true;
@@ -2591,6 +2535,15 @@ function useNudgeCharge(direction) {
           : isGreenDeckRun()
         ? `${label} used.${luckText} Current card treated as ${valueToRank(effective)}. Energy left: ${state.energy || 0}.`
         : `${label} used.${luckText} Current card treated as ${valueToRank(effective)}.`;
+  state.tableFeedback = {
+    message: state.message,
+    cue: {
+      effect: "nudge",
+      label: blankSpaceActive ? "Next card" : (nudgeChargeKept ? "Free " : "") + label.replace("-", "−"),
+      values: [valueToRank(currentValue), valueToRank(effective)],
+      item: "nudge_" + direction,
+    },
+  };
   appendRunDebugLog("nudge_used", {
     direction,
     label,
@@ -3086,6 +3039,8 @@ function fullResetAllStateForDebug() {
   while preserving randomness from the remaining unseen cards.
 */
 function maybeBiasUpcomingCardForNewPlayers() {
+  // A shared seed must never depend on the player's local progression.
+  if (state.runMode === "daily") return;
   if (!state.current || state.gameOver) return;
   if ((state.metaProgression ?? 0) > 20) return;
   if ((state.cheatUsesOnCurrentCard || 0) > 0) return;
@@ -3095,6 +3050,7 @@ function maybeBiasUpcomingCardForNewPlayers() {
 
   const currentValue = state.current.value;
   const currentNext = state.deck[nextIndex];
+  if (isJokerCard(currentNext) || isJokerCard(state.current)) return;
 
   // Only bias obvious-feels-bad edge cards
   if (currentValue < 1 || currentValue > 13) return;
@@ -3107,7 +3063,7 @@ function maybeBiasUpcomingCardForNewPlayers() {
     nextCardAlreadySafe = currentNext.value <= currentValue;
 
     for (let i = nextIndex + 1; i < state.deck.length; i += 1) {
-      if (state.deck[i].value <= currentValue) {
+      if (!isJokerCard(state.deck[i]) && state.deck[i].value <= currentValue) {
         candidateIndexes.push(i);
       }
     }
@@ -3116,7 +3072,7 @@ function maybeBiasUpcomingCardForNewPlayers() {
     nextCardAlreadySafe = currentNext.value >= currentValue;
 
     for (let i = nextIndex + 1; i < state.deck.length; i += 1) {
-      if (state.deck[i].value >= currentValue) {
+      if (!isJokerCard(state.deck[i]) && state.deck[i].value >= currentValue) {
         candidateIndexes.push(i);
       }
     }
@@ -3140,7 +3096,7 @@ function maybeBiasUpcomingCardForNewPlayers() {
 }
 
 function isTutorialGuessProtectionActive() {
-  if (typeof window === "undefined") return false;
+  if (state.runMode === "daily" || typeof window === "undefined") return false;
   if (typeof window.shouldTutorialForceCorrectGuess === "function") {
     return window.shouldTutorialForceCorrectGuess() === true;
   }
@@ -3165,6 +3121,8 @@ function makeGuess(type) {
     state.gameOver ||
     !state.current ||
     !!state.pendingRevealAnimation ||
+    state.currentNudgeAnimation?.showFromValue ||
+    state.pauseForCheat ||
     state.pendingCheatOptions.length > 0 ||
     state.pendingPowerOptions.length > 0
   ) {
@@ -3288,16 +3246,11 @@ function makeGuess(type) {
       }
       state.message = `Yellow Joker: ${jokerMessage}${nineDartText}${konamiText}${konamiAutoText}${cryogenText} YOU CLEARED THE DECK!`;
       state.gameOver = true;
+      state.deckCleared = true;
       render();
       triggerVictoryEffect();
       handleRunFinished(state.correctAnswers);
-      if (!isDevModeRun() && normalizeDeckKey(state.currentDeckKey) !== "black" && !state.victoryPromptShown && typeof window.promptHeroNameForVictory === "function") {
-        if (state.runMode === "daily") return;
-        state.victoryPromptShown = true;
-        window.setTimeout(() => {
-          window.promptHeroNameForVictory();
-        }, 900);
-      }
+      scheduleVictoryPrompt();
       return;
     }
 
@@ -3305,12 +3258,7 @@ function makeGuess(type) {
       state.pauseForCheat = true;
       state.message = `Yellow Joker: ${jokerMessage}${nineDartText}${konamiText}${konamiAutoText}${cryogenText} Cheat ready.`;
       updateBestScoreIfNeeded();
-      render();
-      setTimeout(() => {
-        state.pauseForCheat = false;
-        offerCheatChoice("streak");
-        render();
-      }, getRewardChoiceDelay());
+      scheduleRevealReward("cheat", "streak");
       return;
     }
 
@@ -3487,6 +3435,7 @@ function makeGuess(type) {
       state.gameOver = true;
       if (!saveScumReloadReady) updateBestScoreIfNeeded();
       render();
+      if (!saveScumReloadReady) handleRunFinished(state.correctAnswers);
       return;
     }
     cheatSpecial = true;
@@ -3750,7 +3699,7 @@ function makeGuess(type) {
   // Keep presentation tied to the resolved save, before consumed effects disappear.
   let rescue = rescuedByFuzzyLogic ? { kind: "shield", label: "Fuzzy Logic" }
     : rescuedByKillerQueen ? { kind: "queen", label: "Killer Queen" }
-    : rescuedByInsurance ? { kind: "shield", label: "Insurance", power: true }
+    : rescuedByInsurance ? { kind: "shield", label: "Insurance", power: "insurance" }
     : rescuedByCursedShield ? { kind: "shield", label: "Cursed Shield" }
     : rescuedByOneLifeLeft ? { kind: "shield", label: "One Life Left" }
     : rescuedByEnchant ? { kind: "magic", label: "Enchant" }
@@ -3760,7 +3709,7 @@ function makeGuess(type) {
     : rescuedByMarginForError ? { kind: "shield", label: "Margin For Error" }
     : rescuedByHotOrCold ? { kind: "shield", label: "Margin Of Error" }
     : rescuedByStitchInTime ? { kind: "magic", label: "A Stitch In Time" }
-    : rescuedBySuitSave ? { kind: "shield", label: passiveSuitSavePower?.name || "Suit save", power: true }
+    : rescuedBySuitSave ? { kind: "shield", label: passiveSuitSavePower?.name || "Suit save", power: passiveSuitSavePower.id }
     : rescuedBySellYourSoul ? { kind: "magic", label: "Sell Your Soul" }
     : !naturallyCorrectGuess && !isTutorialGuessProtectionActive() && !cheatSpecial && !match
       ? lucky7WasArmed ? { kind: "magic", label: "Lucky 7" }
@@ -3770,7 +3719,7 @@ function makeGuess(type) {
   const comparisonWouldLose = (type === "higher" && nextComparisonValue < currentComparisonValue)
     || (type === "lower" && nextComparisonValue > currentComparisonValue);
   if (!rescue && comparisonWouldLose && !jokerAutoCorrect) {
-    rescue = aceAutoWin ? { kind: "magic", label: "Aces Wild", power: true }
+    rescue = aceAutoWin ? { kind: "magic", label: "Aces Wild", power: "aces_wild" }
       : nineDartAutoCorrectWasActive ? { kind: "magic", label: "9 Dart Finish" }
       : konamiAutoCorrectWasActive ? { kind: "magic", label: "Konami Code" }
       : oddOneOutWasArmed ? { kind: "magic", label: "Odd One Out" }
@@ -3923,16 +3872,11 @@ function makeGuess(type) {
     }
     state.message = appendEnergyFeedback(` YOU CLEARED THE DECK!${refundText}${allInText}${timedEffectText}`, revealDistance);
     state.gameOver = true;
+    state.deckCleared = true;
     render();
     triggerVictoryEffect();
     handleRunFinished(state.correctAnswers);
-    if (!isDevModeRun() && normalizeDeckKey(state.currentDeckKey) !== "black" && !state.victoryPromptShown && typeof window.promptHeroNameForVictory === "function") {
-      if (state.runMode === "daily") return;
-      state.victoryPromptShown = true;
-      window.setTimeout(() => {
-        window.promptHeroNameForVictory();
-      }, 900);
-    }
+    scheduleVictoryPrompt();
     return;
   }
 
@@ -4104,13 +4048,7 @@ function makeGuess(type) {
           : `Blank Space hit! Choose 1 power now.${refundText}${bingoAwardText}`,
       revealDistance
     );
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "blank_space";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "blank_space", true);
     return;
   }
 
@@ -4121,13 +4059,7 @@ function makeGuess(type) {
     }
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Find The Lady hit! Queen revealed - choose a new Power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "find_the_lady";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "find_the_lady", true);
     return;
   }
 
@@ -4139,51 +4071,28 @@ function makeGuess(type) {
       ? `✅ 6/7 hit! Choose 3 cheats - power gained: ${powerAwards.join(", ")}.`
       : "✅ 6/7 hit! Choose 3 cheats.";
     state.message = appendEnergyFeedback(`${state.message}${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      offerCheatChoice();
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "");
     return;
   }
 
   if (wlCompleted) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`WL complete! Wrong guess survived - choose 3 bonus cheats.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingCheatAwardQueue.shift() || "wl";
-      offerCheatChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "wl", true);
     return;
   }
 
   if (higherHigherHigherCompleted) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Higher, Higher, Higher complete! Choose a new Power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "higher_higher_higher";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "higher_higher_higher", true);
     return;
   }
 
   if (catch22Hit) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Catch-22 hit! The next card was a 2 - choose a new Power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "catch_22";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "catch_22", true);
     return;
   }
 
@@ -4194,26 +4103,14 @@ function makeGuess(type) {
     }
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Blackjack hit! Current + next = 21 - choose a new Power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "blackjack";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "blackjack", true);
     return;
   }
 
   if (psychoCompleted) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Psycho complete! Choose a new Power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "psycho";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "psycho", true);
     return;
   }
 
@@ -4224,13 +4121,7 @@ function makeGuess(type) {
     }
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Diamond Geezer hit! Diamond revealed - choose 2 bonus Cheats.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingCheatAwardQueue.shift() || "diamond_geezer";
-      offerCheatChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "diamond_geezer", true);
     return;
   }
 
@@ -4247,13 +4138,7 @@ function makeGuess(type) {
     equalsMessage += `${refundText}${bingoAwardText}`;
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(equalsMessage, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingCheatAwardQueue.shift() || "equals_11";
-      offerCheatChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "equals_11", true);
     return;
   }
 
@@ -4299,51 +4184,28 @@ function makeGuess(type) {
     }
     state.message = appendEnergyFeedback(`${pauseMsg}${rescueBonusText}`, revealDistance);
     state.pauseForCheat = true;
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      offerCheatChoice("streak");
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "streak");
     return;
   }
 
   if (brucieBonusTriggered) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`Brucie Bonus! Match hit - choose 1 power.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingPowerAwardQueue.shift() || "brucie_bonus";
-      offerRewardPowerChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("power", "brucie_bonus", true);
     return;
   }
 
   if (cheatACheaterTriggered) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`You Can Cheat A Cheater paid out - choose 2 bonus cheats.${refundText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingCheatAwardQueue.shift() || "cheat_a_cheater";
-      offerCheatChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "cheat_a_cheater", true);
     return;
   }
 
   if (newSuitsResult.completed && newSuitsResult.awardCount > 0) {
     state.pauseForCheat = true;
     state.message = appendEnergyFeedback(`New Suits complete! Choose ${newSuitsResult.awardCount} bonus Cheat${newSuitsResult.awardCount === 1 ? "" : "s"}.${revealBonusText}${bingoAwardText}`, revealDistance);
-    render();
-    setTimeout(() => {
-      state.pauseForCheat = false;
-      const nextReason = state.pendingCheatAwardQueue.shift() || "new_suits";
-      offerCheatChoice(nextReason);
-      render();
-    }, getRewardChoiceDelay());
+    scheduleRevealReward("cheat", "new_suits", true);
     return;
   }
 

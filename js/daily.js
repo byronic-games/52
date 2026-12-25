@@ -222,6 +222,8 @@ function normalizeDailyEntry(entry) {
     : {
       blueCleared: false,
       greenCleared: false,
+      yellowCleared: false,
+      blackCleared: false,
       redCleared: false,
       dailyCleared: false,
       dailyClears: 0,
@@ -272,6 +274,8 @@ function normalizeDailyEntry(entry) {
     source: String(entry?.source || "local"),
     blueCleared: crownSnapshot.blueCleared,
     greenCleared: crownSnapshot.greenCleared,
+    yellowCleared: crownSnapshot.yellowCleared,
+    blackCleared: crownSnapshot.blackCleared,
     redCleared: crownSnapshot.redCleared,
     dailyCleared: crownSnapshot.dailyCleared,
     dailyClears: crownSnapshot.dailyClears,
@@ -526,6 +530,8 @@ function buildDailyEntry({
   source = "local",
   blueCleared,
   greenCleared,
+  yellowCleared,
+  blackCleared,
   redCleared,
   dailyCleared,
   dailyClears,
@@ -537,6 +543,8 @@ function buildDailyEntry({
     normalizedSource !== "remote" &&
     blueCleared === undefined &&
     greenCleared === undefined &&
+    yellowCleared === undefined &&
+    blackCleared === undefined &&
     redCleared === undefined &&
     dailyCleared === undefined &&
     dailyClears === undefined &&
@@ -547,6 +555,8 @@ function buildDailyEntry({
     : {
       blueCleared: false,
       greenCleared: false,
+      yellowCleared: false,
+      blackCleared: false,
       redCleared: false,
       dailyCleared: false,
       dailyClears: 0,
@@ -577,12 +587,40 @@ function buildDailyEntry({
     source: normalizedSource,
     blueCleared: blueCleared ?? localCrowns.blueCleared,
     greenCleared: greenCleared ?? localCrowns.greenCleared,
+    yellowCleared: yellowCleared ?? localCrowns.yellowCleared,
+    blackCleared: blackCleared ?? localCrowns.blackCleared,
     redCleared: redCleared ?? localCrowns.redCleared,
     dailyClears: dailyClears ?? localCrowns.dailyClears,
     dailyCleared: dailyCleared ?? localCrowns.dailyCleared,
     crownSummary: crownSummary ?? localCrowns.summary,
     suitCounts,
   });
+}
+
+// One active checkpoint per variant, separate from completed scores.
+function dailyCheckpointKey(variant) {
+  return DAILY_LOCAL_KEY + ":active:" + normalizeDailyVariant(variant);
+}
+
+// Only offer Resume when the stored hand belongs to this exact attempt.
+// The session snapshot also supports hands saved before persistent Daily saves.
+function findDailyCheckpoint(attempt) {
+  if (!attempt || attempt.completed) return null;
+  const key = dailyCheckpointKey(attempt.variant);
+  for (const [storage, name] of [[sessionStorage, key], [localStorage, key], [sessionStorage, GAME_STATE_SNAPSHOT_KEY]]) {
+    try {
+      const run = JSON.parse(storage.getItem(name));
+      if (run?.runMode === "daily" && run.dailyDateKey === attempt.dateKey &&
+          normalizeDailyVariant(run.dailyVariant) === attempt.variant && run.runSeed === attempt.seed &&
+          (!run.attemptCreatedAt || run.attemptCreatedAt === attempt.createdAt) &&
+          (!run.gameOver || run.saveScumPendingContinue) && run.current && Array.isArray(run.deck) && run.deck.length) {
+        return run;
+      }
+    } catch {
+      // Ignore unreadable data and try the next copy.
+    }
+  }
+  return null;
 }
 
 function lockDailyAttempt(dateKey, seed, playerName, variant = DAILY_VARIANT_NORMAL) {
@@ -602,6 +640,8 @@ function lockDailyAttempt(dateKey, seed, playerName, variant = DAILY_VARIANT_NOR
 async function submitDailyResult(entry) {
   const normalized = buildDailyEntry(entry);
   saveLocalDailyAttempt({ ...normalized, completed: true });
+  localStorage.removeItem(dailyCheckpointKey(normalized.variant));
+  sessionStorage.removeItem(dailyCheckpointKey(normalized.variant));
 
   if (!dailyRemoteEnabled()) {
     return { ok: true, message: "Daily result saved locally.", entry: { ...normalized, completed: true } };
@@ -863,12 +903,7 @@ async function fetchDailyLeaderboard(dateKey, limit = 100, variant = DAILY_VARIA
         entry.dailyCleared = true;
         entry.dailyClears = Math.max(1, Number(entry.dailyClears || 0));
         if (typeof buildCrownSummary === "function") {
-          entry.crownSummary = buildCrownSummary({
-            blueCleared: !!entry.blueCleared,
-            greenCleared: !!entry.greenCleared,
-            redCleared: !!entry.redCleared,
-            dailyCleared: true,
-          });
+          entry.crownSummary = buildCrownSummary(entry);
         }
       });
     }

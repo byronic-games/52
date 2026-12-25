@@ -19,11 +19,6 @@
     return typeof loadExperience === "function" ? loadExperience() : 0;
   }
 
-  function setBalance(value) {
-    if (typeof saveExperience === "function") return saveExperience(value);
-    return value;
-  }
-
   function renderDots() {
     dotsEl.innerHTML = "";
     cosmetics.forEach((_, index) => {
@@ -42,26 +37,16 @@
     experienceEl.innerText = String(balance);
     nameEl.innerText = cosmetic.name;
     descEl.innerText = cosmetic.description || "";
-    costEl.innerText = owned ? (selected ? "Selected" : "Owned") : `${cosmetic.cost} XP`;
+    const goal = !owned && cosmetic.goal;
+    const progress = goal && getCardBackProgress()[goal.key];
+    costEl.innerText = owned ? (selected ? "Equipped" : "Owned") :
+      goal ? `${goal.label} · ${progress || 0} / ${goal.target}` : `${cosmetic.cost} XP`;
 
-    previewEl.className = `shop-card-preview card-back card-back-blue ${cosmetic.previewClass || ""}${owned ? "" : " locked"}`.trim();
-    if (cosmetic.image) {
-      previewEl.style.setProperty("--card-back-cosmetic-image", `url("${cosmetic.image}")`);
-    } else {
-      previewEl.style.removeProperty("--card-back-cosmetic-image");
-    }
-
-    actionBtn.disabled = selected || (!owned && balance < cosmetic.cost);
-    actionBtn.innerText = selected ? "Selected" : owned ? "Select" : `Buy ${cosmetic.cost} XP`;
-    if (noteEl) {
-      noteEl.innerText = selected
-        ? "This card back is active."
-        : owned
-          ? "Owned. Select it to use it on future face-down cards."
-          : balance >= cosmetic.cost
-            ? "Spend experience to unlock this card back."
-            : "Not enough experience yet.";
-    }
+    previewEl.className = "shop-card-preview";
+    previewEl.innerHTML = PipsBack.render(cosmetic);
+    actionBtn.disabled = selected || !!goal || (!owned && balance < cosmetic.cost);
+    actionBtn.innerText = selected ? "Equipped" : owned ? "Equip" : goal ? "Locked" : `Buy for ${cosmetic.cost} XP`;
+    if (noteEl) noteEl.innerText = `${currentIndex + 1} / ${cosmetics.length}`;
     renderDots();
   }
 
@@ -73,13 +58,8 @@
   actionBtn.addEventListener("click", () => {
     const cosmetic = cosmetics[currentIndex] || cosmetics[0];
     const owned = isCardBackCosmeticOwned(cosmetic.id);
-    if (!owned) {
-      const balance = getBalance();
-      if (balance < cosmetic.cost) return;
-      setBalance(balance - cosmetic.cost);
-      unlockCardBackCosmetic(cosmetic.id);
-    }
-    saveSelectedCardBackCosmetic(cosmetic.id);
+    if (!equipCardBack(cosmetic.id)) return;
+    PipsFX.burst(previewEl, owned ? "streak" : "find");
     renderCurrent();
   });
 

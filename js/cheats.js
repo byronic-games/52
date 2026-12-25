@@ -43,7 +43,9 @@ function scheduleBonusCheatChoices(count, reason, message) {
   }
   state.pauseForCheat = true;
   state.message = message;
+  const run = state;
   window.setTimeout(() => {
+    if (state !== run) return;
     state.pauseForCheat = false;
     const nextReason = state.pendingCheatAwardQueue.shift() || reason;
     offerCheatChoice(nextReason);
@@ -408,8 +410,8 @@ const CHEAT_DESCRIPTIONS = {
   "Double Trouble": "Treat the current card as double its value for the next guess, up to King.",
   "Odd One Out": "For the next card only: if it is odd, you lose. Aces count as odd even under Aces Wild. Otherwise you survive.",
   "Lucky 7": "Can only be used on a 7. Your next wrong guess still counts as correct.",
-  "Five Alive": "Can only be used on a 5. Locks the 5 against nudges, and if your next guess is wrong, the run still continues.",
-  "Psycho": "For the next three guesses, you cannot use Cheats or Nudges. Survive all three to choose a new Power.",
+  "Five Alive": "Play on a 5. Locks the card and protects your next guess.",
+  "Psycho": "No Cheats or Nudges for 3 guesses. Survive all 3 to pick a Power.",
   "Higher, Higher, Higher": "Choose a new Power if your next three successful guesses are Higher.",
   "Back To Square One": "Treat the current face-up card as an Ace for the next guess.",
   "Flip That Frown": "Can only be used on a 6 or 9. Treat a 6 as a 9, or a 9 as a 6, for the next guess.",
@@ -419,14 +421,14 @@ const CHEAT_DESCRIPTIONS = {
   "A Stitch In Time Saves...": "Can only be used on a 9. If your next guess is wrong, the run continues.",
   "Catch-22": "Can only be used on a 2. If the next card is also a 2, choose a new Power.",
   "Sixth Sense": "Can only be used on a 6. Reveals whether the next card is higher, lower, or neither.",
-  "6/7": "Use only on an un-nudged 6 or 7, and it must be the first and only cheat played on that card. Nudges then lock. Guess correctly to pick 3 cheats in a row. Guess wrong and you lose.",
+  "6/7": "Play first on a 6 or 7. No other Cheats or Nudges. Guess right to pick 3 Cheats. Guess wrong and lose.",
   "Twin Peek": "Checks the next five cards and reveals whether any of them match the face-up card's current value.",
   "Run Stopper": "Checks the next five cards and reveals whether at least one Ace or King appears.",
   "Bang Average": "Reveals the exact average value of the next three face down cards.",
   "God Save The King": "Play on any face card. If the next card is a King, the run survives even if your guess is wrong.",
   "Swap": "Swap the current face-up card with the next face-down card.",
   "Banish It": "Send the current face-up card to the back of the deck and turn over the next card without increasing the found count.",
-  "Jack Of All Trades": "Can only be used on a Jack. Swap the current Jack with the next face-down card and reveal that new current card.",
+  "Jack Of All Trades": "Swap a face-up Jack with the next card and turn it over.",
   "Fortune Teller": "Reveals the values of the next three face-down cards in a random order.",
   "Lucky Dip": "Reveals one random true fact about the next face-down card.",
   "Split the Difference": "Reveals the value difference between the current card and the next face-down card.",
@@ -441,17 +443,18 @@ const CHEAT_DESCRIPTIONS = {
   "Grave Digger": "Swap the current face-up card with the lowest face-down Spade.",
   "Equals 11": "Arm this card. If it and the next revealed card total 11, choose 3 extra cheats.",
   "WL": "Win your next guess, then lose the one after. If you do, the run survives and you choose 3 extra cheats.",
-  "You Can Cheat A Cheater": "After your next three correct guesses, choose two extra Cheats in addition to any normal rewards.",
-  "Suits You, Sir": "If the next card is the same suit as the current card, gain 5 Nudge +1 and 5 Nudge -1 charges.",
-  "New Suits": "Watch the next four reveals. After the fourth, choose one bonus Cheat for each different suit found.",
-  "All In": "Stake all current Nudges. Get the next three guesses correct to win double the staked Nudges back.",
-  "Lucky 13": "Arm this card. If the next revealed card is a King, gain 5 Nudge +1 and 5 Nudge -1 charges.",
+  "You Can Cheat A Cheater": "Get 3 guesses right to pick 2 extra Cheats.",
+  "Suits You, Sir": "Match suits on the next card to gain 5 Nudges each way.",
+  "New Suits": "After 4 reveals, pick a bonus Cheat for each different suit you saw.",
+  "All In": "Bet all your Nudges. Get 3 guesses right to win back double.",
+  "Lucky 13": "If the next card is a King, gain 5 Nudges each way.",
   "Cursed Shield": "Lose all currently stored nudges now. Gain one shield. Each shield survives one wrong guess.",
-  "One Life Left": "Adds one stored life. Each life survives one wrong guess, and multiple lives can be stacked.",
+  "9 Dart Finish": "Get 9 reveals right without Cheats or Nudges. Then every guess is safe.",
+  "One Life Left": "Survive one wrong guess. Extra lives stack.",
   "Killer Queen": "Adds one stored save. It continues the run when you guess Lower from a Queen value and reveal a King.",
-  "The Higher The Better": "Locks this card's value. You must choose Higher on your next guess and gain Nudge +1 charges equal to the card-value difference.",
-  "The Lower The Better": "Locks this card's value. You must choose Lower on your next guess and gain Nudge -1 charges equal to the card-value difference.",
-  "Suited and Booted": "Survive your next guess regardless of outcome unless the revealed next card matches the current card's suit.",
+  "The Higher The Better": "Lock this card and guess Higher. Gain one upward Nudge per point of difference.",
+  "The Lower The Better": "Lock this card and guess Lower. Gain one downward Nudge per point of difference.",
+  "Suited and Booted": "Your next guess is safe unless the two suits match.",
   "Always Bet On The Black": "For the next card only: if it is a Club or a Spade, the run survives even on a wrong guess.",
   "Red? Dead? Redemption": "For the next guess, a losing guess is saved if the revealed card is a Heart or Diamond.",
   "Margin Of Error": "If your next guess is wrong by 3 or less, the run continues.",
@@ -459,7 +462,7 @@ const CHEAT_DESCRIPTIONS = {
   "Corporate Icebreaker": "Hear two true value-and-suit facts and one believable lie about the next three cards.",
   "Legends Ahead": "Your next Cheat pick offers Legendary Cheats only.",
   "Royal Flush": "Reveals whether the next face-down card is a royal card: 10, J, Q, K, or A.",
-  "Sell Your Soul": "Arm this card for the next reveal. Wrong guesses survive; naturally safe guesses discard all held Cheats and Nudges.",
+  "Sell Your Soul": "Next guess only. Get it wrong and survive. Get it right and lose all Cheats and Nudges.",
   "Coming Soon": "Reveals whether card 2 is higher, lower, or equal to card 1 in the face-down deck.",
   "Burn The Next One": "Destroy the top face-down card. It leaves the deck without being marked on the grid.",
   "Assemble": "Pull all remaining face-down cards matching the current value to the top of the face-down deck without changing any other face-down card order.",
@@ -1171,7 +1174,7 @@ const CHEATS = [
         return "Halve It can only be used on an even card.";
       }
       const nextValue = clampCardValue(Math.floor(current / 2));
-      state.currentValueModifier += nextValue - current;
+      applyAnimatedCurrentCardNudge(nextValue);
       return `Current card is now treated as ${valueToRank(getCurrentEffectiveValue())} for the next guess.`;
     },
   },
@@ -1188,7 +1191,7 @@ const CHEATS = [
       if (!state.current) return "No current card.";
       const current = getCurrentEffectiveValue();
       const nextValue = clampCardValue(current * 2);
-      state.currentValueModifier += nextValue - current;
+      applyAnimatedCurrentCardNudge(nextValue);
       return `Current card is now treated as ${valueToRank(getCurrentEffectiveValue())} for the next guess.`;
     },
   },
@@ -1311,7 +1314,7 @@ const CHEATS = [
       if (!state.current) return "No current card.";
       const current = getCurrentEffectiveValue();
       if (!Number.isFinite(current)) return "Back To Square One needs a normal current card.";
-      state.currentValueModifier += 1 - current;
+      applyAnimatedCurrentCardNudge(1);
       return "Back To Square One - current card is treated as A for the next guess.";
     },
   },
@@ -1331,7 +1334,7 @@ const CHEATS = [
         return "Flip That Frown can only be used on a 6 or a 9.";
       }
       const nextValue = current === 6 ? 9 : 6;
-      state.currentValueModifier += nextValue - current;
+      applyAnimatedCurrentCardNudge(nextValue);
       return `Flip That Frown - current card is treated as ${valueToRank(nextValue)} for the next guess.`;
     },
   },
@@ -1348,7 +1351,7 @@ const CHEATS = [
       if (!state.current) return "No current card.";
       const current = getCurrentEffectiveValue();
       if (!Number.isFinite(current)) return "King For A Day needs a normal current card.";
-      state.currentValueModifier += 13 - current;
+      applyAnimatedCurrentCardNudge(13);
       return "King For A Day - current card is treated as K for the next guess.";
     },
   },
@@ -1366,7 +1369,9 @@ const CHEATS = [
         return "Finish the current choice first.";
       }
       state.pauseForCheat = true;
+      const run = state;
       window.setTimeout(() => {
+        if (state !== run) return;
         state.pauseForCheat = false;
         offerCheatChoice("reroll");
         render();
@@ -1387,7 +1392,7 @@ const CHEATS = [
       if (!state.current) return "No current card.";
       const current = getCurrentEffectiveValue();
       if (current !== 9) return "9 to 5 can only be used on a 9.";
-      state.currentValueModifier += 5 - current;
+      applyAnimatedCurrentCardNudge(5);
       return "9 to 5 - current card is treated as 5 for the next guess.";
     },
   },
@@ -2878,7 +2883,10 @@ function pickCheatFromChoice(index, options = {}) {
   state.cheatChoicePreviewIndex = -1;
   state.activeCheatAwardReason = "";
   if (typeof window.handleTutorialCheatPicked === "function") {
-    window.handleTutorialCheatPicked(cheat);
+    // Tutorial steps repaint the controls. On an animated pick the caller
+    // first needs to hand the current offer to the closing animation.
+    if (suppressRender) queueMicrotask(() => window.handleTutorialCheatPicked(cheat));
+    else window.handleTutorialCheatPicked(cheat);
   }
 
   let followup = { type: "render" };

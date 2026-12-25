@@ -149,7 +149,7 @@ function renderProfileCardStateGrid(gridEl, summaryEl) {
 
       const suitEl = document.createElement("span");
       suitEl.className = "profile-card-state-suit";
-      suitEl.textContent = suit;
+      suitEl.innerHTML = Pips.suitIcon(suit);
 
       cell.append(rankEl, suitEl);
       gridEl.appendChild(cell);
@@ -234,9 +234,9 @@ function renderProfilePage() {
     nameInput.value = loadPreferredHeroName();
     if (typeof getCrownBadgesHtml === "function") {
       const badgesHtml = getCrownBadgesHtml(crowns);
-      crownStripEl.innerHTML = badgesHtml || "No crowns yet. Clear Blue, Green, Orange, and a Daily to earn all 4.";
+      crownStripEl.innerHTML = badgesHtml || "Clear each of the five decks and a Daily to earn all six crowns.";
     } else {
-      crownStripEl.textContent = crowns.summary || "No crowns yet. Clear Blue, Green, Orange, and a Daily to earn all 4.";
+      crownStripEl.textContent = crowns.summary || "Clear each of the five decks and a Daily to earn all six crowns.";
     }
     bestRunEl.textContent = String(bestRun || 0);
     totalCorrectEl.textContent = String(stats.totalCorrectGuesses || 0);

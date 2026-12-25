@@ -1,51 +1,23 @@
-// Run with the local server on port 5252. Uses the real game in Chrome.
-const { spawn } = require('node:child_process');
-const fs = require('node:fs'), os = require('node:os'), path = require('node:path');
-const assert = require('node:assert/strict');
-const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-let chrome, ws;
+// Use the local 52! server and an isolated Playwright profile.
+const { chromium } = require("playwright");
+const assert = require("node:assert/strict");
+let browser;
 (async () => {
-  chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
-    '--headless=new', '--no-first-run', '--remote-debugging-port=9357',
-    `--user-data-dir=${fs.mkdtempSync(path.join(os.tmpdir(), '52-recovery-'))}`, 'about:blank',
-  ], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
-  let browserError = '';
-  chrome.stderr.on('data', data => { browserError += data; });
-  let pages;
-  for (let i = 0; i < 80; i++) {
-    try { pages = await (await fetch('http://127.0.0.1:9357/json')).json(); break; }
-    catch { await delay(100); }
-  }
-  assert(pages, 'Chrome unavailable: ' + browserError);
-  ws = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl);
-  await new Promise(resolve => ws.onopen = resolve);
-  let id = 0;
-  const pending = new Map(), errors = [];
-  ws.onmessage = event => {
-    const message = JSON.parse(event.data);
-    if (message.id) {
-      const request = pending.get(message.id); pending.delete(message.id);
-      message.error ? request.reject(message.error) : request.resolve(message.result);
-    } else if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails);
-  };
-  const cdp = (method, params = {}) => new Promise((resolve, reject) => {
-    pending.set(++id, { resolve, reject }); ws.send(JSON.stringify({ id, method, params }));
-  });
-  const ev = async expression => {
-    const result = await cdp('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (result.exceptionDetails) throw Error(JSON.stringify(result.exceptionDetails));
-    return result.result?.value;
-  };
-  const until = async expression => {
-    for (let i = 0; i < 400; i++) { if (await ev(expression)) return; await delay(50); }
-    throw Error('Timed out: ' + expression);
-  };
+  browser = await chromium.launch();
+  const context = await browser.newContext({ viewport:{width:390, height:844}, isMobile:true, hasTouch:true });
+  const page = await context.newPage();
+  const session = await context.newCDPSession(page);
+  const cdp = (method, params = {}) => session.send(method, params);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const ev = expression => page.evaluate(expression);
+  const until = expression => page.waitForFunction(expression, null, {timeout:10000});
   await cdp('Page.enable'); await cdp('Runtime.enable'); await cdp('Network.enable');
   await cdp('Emulation.setDeviceMetricsOverride', {width:390,height:844,deviceScaleFactor:1,mobile:true});
   const base = 'http://127.0.0.1:5252/';
   const offline = enabled => cdp('Network.emulateNetworkConditions', {offline:enabled,latency:0,downloadThroughput:-1,uploadThroughput:-1});
   const block = patterns => cdp('Network.setBlockedURLs', {urls:['*supabase.co/*',...patterns]});
-  const go = page => cdp('Page.navigate', {url:base+page});
+  const go = path => page.goto(base + path);
   const seeded = {
     hl_prototype_experience:'75539', hl_prototype_meta_progression:'1000',
     hl_prototype_profile_stats:JSON.stringify({runsStarted:12,dailyAttempts:4}),
@@ -54,7 +26,8 @@ let chrome, ws;
     hl_prototype_deck_level_clears:JSON.stringify({'blue|1':1,'green|1':1}),
     hl_prototype_card_back_status:JSON.stringify({'spades_A':{tornCorner:true}}),
     hl_prototype_cheat_unlocks:JSON.stringify({save_scum:{discovered:true}}),
-    hl_prototype_card_back_cosmetics:JSON.stringify(['classic','rocco_birthday']),
+    // The profile already qualifies for Dozy and Sunny on the first load.
+    hl_prototype_card_back_cosmetics:JSON.stringify(['classic','rocco_birthday','dozy','sunny']),
     hl_prototype_selected_card_back_cosmetic:'rocco_birthday',
     hl_prototype_tutorial_completed_v1:'1', oll_52_sound_enabled_v1:'false',
     unrelated_application_key:'KEEP THIS TOO',
@@ -77,8 +50,6 @@ let chrome, ws;
   await until(`document.querySelector('.home-view.active') && typeof appShellNavigate==='function'`);
   await ev(`window.__realPlayerId=getOrCreateDailyPlayerId; getOrCreateDailyPlayerId=()=>{throw Error('fixture: incompatible Daily dependency')}; appShellNavigate('daily'); true`);
   await until(`!!document.getElementById('game-load-recovery')`);
-  const screenshot=await cdp('Page.captureScreenshot',{format:'png'});
-  fs.writeFileSync(path.join(__dirname,'../artwork/verification-update-recovery-mobile.png'),Buffer.from(screenshot.data,'base64'));
   assert.equal(await ev(`document.querySelector('.app-views').classList.contains('is-fading-out')`), false);
   assert(await ev(`document.getElementById('game-repair-link').href.endsWith('/repair.html')`));
   await ev(`getOrCreateDailyPlayerId=window.__realPlayerId;appShellNavigate('home');true`);
@@ -100,8 +71,9 @@ let chrome, ws;
   await checkProgress();
   console.log('PASS recovery still opens when the shell script itself fails.');
 
+  const assetVersion = require("node:fs").readFileSync(require.resolve("../service-worker.js"),"utf8").match(/const GAME_ASSET_VERSION = "(.+?)"/)[1];
   // Install the actual worker. A missing image must not block the code update.
-  await block(['*images/SmallCards/Joker2.png*']);
+  await block(['*images/card_backs/Maraoke.png*']);
   await go('index.html');
   await until(`!!document.querySelector('.home-view.active')`);
   await ev(`window.__firstInstallMarker=true;true`);
@@ -111,16 +83,16 @@ let chrome, ws;
     const names=await caches.keys(); const name=names.find(n=>n.startsWith('byronic-52-'));
     window.__releaseCache=name;
     const cache=await caches.open(name);
-    await cache.put('js/daily.js?v=20261021c',new Response('throw Error("STALE CODE FIXTURE")',{headers:{'Content-Type':'text/javascript'}}));
+    await cache.put('js/daily.js?v=${assetVersion}',new Response('throw Error("STALE CODE FIXTURE")',{headers:{'Content-Type':'text/javascript'}}));
     const old=await caches.open('byronic-52-obsolete-fixture');
     await old.put('js/daily.js?v=old',new Response('OLD RELEASE'));
     const other=await caches.open('unrelated-app-cache');
     await other.put('keep-me',new Response('unrelated cache'));
     return true;
   })()`);
-  const fresh = await ev(`fetch('js/daily.js?v=20261021c').then(r=>r.text())`);
+  const fresh = await ev(`fetch('js/daily.js?v=${assetVersion}').then(r=>r.text())`);
   assert(fresh.includes('function isDailyUnlocked') && !fresh.includes('STALE CODE FIXTURE'));
-  await until(`(async()=>{const c=await caches.open(window.__releaseCache);const r=await c.match('js/daily.js?v=20261021c');return r&&!(await r.text()).includes('STALE CODE FIXTURE')})()`);
+  await until(`(async()=>{const c=await caches.open(window.__releaseCache);const r=await c.match('js/daily.js?v=${assetVersion}');return r&&!(await r.text()).includes('STALE CODE FIXTURE')})()`);
   await offline(true);
   assert(await ev(`fetch('js/daily.js?v=offline-alias').then(r=>r.text()).then(s=>s.includes('function isDailyUnlocked'))`));
   await go('not-previously-cached.html?offline=1');
@@ -163,4 +135,4 @@ let chrome, ws;
   assert.equal(await ev(`navigator.serviceWorker.getRegistrations().then(rs=>rs.some(r=>r.scope===new URL('./',location.href).href))`), false);
   console.log('PASS real repair removes only game asset caches/registration, returns home, and preserves XP, unlocks, Daily history, card changes, settings, unrelated data and session data.');
 })().catch(error => { console.error(error); process.exitCode = 1; })
-  .finally(() => { ws?.close(); chrome?.kill(); });
+  .finally(() => browser?.close());
